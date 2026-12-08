@@ -294,6 +294,10 @@ export function matchSymbolsInText(content: string): DreamSymbol[] {
   return matchSymbolEvidence(content).map(match => match.symbol);
 }
 
+// The bare word 불 can refer to a light, and 연기 can refer to a performance.
+const FIRE_STEMS = new Set(['불이 났', '불이 나서', '불이 붙', '불이 번지', '불이 번졌', '불이 번져', '불타', '불에 타', '불에 탔', '연기가 피어']);
+const FIRE_EVIDENCE = ['화재', '불꽃', '불길', '불씨', '산불', '모닥불', ...FIRE_STEMS];
+
 /** Conservative lexical evidence, not a claim about the meaning of a dream. */
 export function matchSymbolEvidence(content: string, symbolId?: string) {
   const lower = content.toLowerCase();
@@ -302,14 +306,15 @@ export function matchSymbolEvidence(content: string, symbolId?: string) {
   const suffix = /^(?:(?:이|가|은|는|을|를|의|에|에서|에게|와|과|로|으로|도|만|처럼|보다|부터|까지|랑|이랑|들|속|위|아래|쪽|마다|에는|에서는|으로는))*$/;
   return DREAM_SYMBOLS.flatMap(symbol => {
     if (symbolId !== undefined && symbol.id !== symbolId) return [];
-    for (const keyword of symbol.keywords) {
+    const keywords = symbol.id === 'fire' ? FIRE_EVIDENCE : symbol.keywords;
+    for (const keyword of keywords) {
       if (excluded.has(keyword)) continue;
       let offset = lower.indexOf(keyword);
       while (offset >= 0) {
         const before = lower[offset - 1] ?? '';
         const tail = lower.slice(offset + keyword.length).match(/^[\p{L}\p{N}]*/u)?.[0] ?? '';
         const leftBoundary = !/[\p{L}\p{N}]/u.test(before);
-        const stem = ['날아', '뒤쫓', '헤매', '길을 잃', '길잃', '갓난'].includes(keyword);
+        const stem = FIRE_STEMS.has(keyword) || ['날아', '뒤쫓', '헤매', '길을 잃', '길잃', '갓난'].includes(keyword);
         if (leftBoundary && (stem || suffix.test(tail))) {
           return [{ symbol, keyword, excerpt: content.slice(Math.max(0, offset - 18), Math.min(content.length, offset + keyword.length + 24)) }];
         }

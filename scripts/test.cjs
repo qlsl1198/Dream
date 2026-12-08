@@ -21,7 +21,7 @@ const native = {
   async generate(_instructions, prompt) {
     generationCalls++;
     lastPrompt = prompt;
-    return '1. 주요 테마: 변화, 자유\n2. 한 줄 요약: 새로운 시작\n3. 심리적 해석: 첫 문단\n\n이어지는 문단에는 추천과 조언이라는 말이 들어갑니다.\n4. 조언:\n- 일기를 써보세요\n- 쉬어보세요\n5. 신뢰도: 72%';
+    return '선택: 1, 2';
   },
   cancel() {},
 };
@@ -55,6 +55,8 @@ async function main() {
     assert(!matchSymbolsInText(content).some(s => s.id === 'teeth'), content);
   }
   assert.deepEqual(matchSymbolsInText('피아노 개발 계산 금방 문제').map(s => s.id), []);
+  assert(!matchSymbolsInText('자동판매기 불이 켜져 있었고 문틈에서 불빛이 보였다.').some(s => s.id === 'fire'));
+  assert(matchSymbolsInText('바닥에 불이 번졌고 연기가 피어올랐다.').some(s => s.id === 'fire'));
   assert(matchSymbolsInText('이빨이 빠졌다').some(s => s.id === 'teeth'));
   assert(matchSymbolsInText('강에서 개와 함께 산으로 갔다').some(s => s.id === 'dog'));
   assert(matchSymbolEvidence('바다에서 수영했다').some(e => e.keyword === '바다' && e.excerpt.includes('바다')));
@@ -280,7 +282,7 @@ async function main() {
   assert.throws(() => decodeDraft('dreamlog-draft-v1:{"content": 3}'));
   const { MemoryStorage } = load(root + '/src/services/MemoryStorage.ts');
   const { localDateKey } = load(root + '/src/utils/dreamHelpers.ts');
-  const record = { id: 'one', content: '하늘을 나는 꿈', emotion: 'joy', interpretation: '해석', date: '2026-10-22', createdAt: '2026-10-22T00:00:00Z', confidence: 0.6, tags: ['여행'], dreamType: 'lucid', vividness: 8, sleepQuality: 6 };
+  const record = { id: 'one', content: '하늘을 나는 꿈에서 구름 사이를 천천히 지나갔다.', emotion: 'joy', interpretation: '해석', date: '2026-10-22', createdAt: '2026-10-22T00:00:00Z', confidence: 0.6, tags: ['여행'], dreamType: 'lucid', vividness: 8, sleepQuality: 6 };
   assert.equal(parseBackup(JSON.stringify({ dreams: [record] })).dreams[0].tags[0], '여행');
   for (const broken of [null, {}, { dreams: [null] }, { dreams: [{ ...record, confidence: 10 }] }, { dreams: [{ ...record, tags: 'bad' }] }, { dreams: [], memories: [{}] }]) {
     assert.throws(() => parseBackup(JSON.stringify(broken)));
@@ -318,8 +320,10 @@ async function main() {
   const { dreamInterpreter } = load(root + '/src/services/DreamInterpreter.ts');
   const result = await dreamInterpreter.analyzeDream(record.content, 'joy');
   assert.equal(result.source, 'ai');
-  assert.equal(result.confidence, 0.72, 'section number must not be parsed as confidence');
-  assert.equal(result.interpretation, '첫 문단\n\n이어지는 문단에는 추천과 조언이라는 말이 들어갑니다.');
+  assert.equal(result.confidence, (await dreamInterpreter.analyzeDream(record.content, 'joy', true)).confidence,
+    'generated certainty is never saved as confidence');
+  assert.ok(result.interpretation.includes(`「${record.content}」`), 'UI renders exact dream text as evidence');
+  assert.match(result.interpretation, /기록을 이어갈 질문/);
   assert.equal(result.recommendations.length, 2);
   assert.equal(generationCalls, 1);
   native.status = async () => ({ available: false, message: 'not supported' });
@@ -342,7 +346,7 @@ async function main() {
   assert.match(personalized.interpretation, /최근 기록 1개/);
   assert.match(personalized.interpretation, /1개에서 이번과 같은 감정/);
   assert.match(personalized.interpretation, /두려움이 커진 순간/);
-  assert.match(personalized.recommendations[0], /첫 장면과 마지막 장면/);
+  assert.match(personalized.recommendations[0], /직전과 직후/);
   assert.ok(!personalized.interpretation.includes('숨은 장면'));
   assert.equal(generationCalls, 1);
 
@@ -355,7 +359,7 @@ async function main() {
   await rate(past.id, true);
   assert.equal((await FeedbackService.getFeedback()).length, 2, 'a new rating replaces the previous rating for the same dream');
   const updatedRating = await dreamInterpreter.analyzeDream(current.content, 'joy', true, current.id);
-  assert.doesNotMatch(updatedRating.recommendations[0], /첫 장면과 마지막 장면/);
+  assert.doesNotMatch(updatedRating.recommendations[0], /직전과 직후/);
   assert.match(updatedRating.interpretation, /기분이 가장 밝아졌나요/);
   assert.doesNotMatch(updatedRating.interpretation, /같은 감정/);
 
@@ -363,7 +367,7 @@ async function main() {
   await DreamStorage.saveAnalysis(past.id, past.content, past.emotion, { interpretation: '새 해석', confidence: 0.7 });
   await assert.rejects(() => rate(past.id, false), 'outdated screens cannot overwrite newer ratings');
   const newerInterpretation = await dreamInterpreter.analyzeDream(current.content, 'fear', true, current.id);
-  assert.doesNotMatch(newerInterpretation.recommendations[0], /첫 장면과 마지막 장면/);
+  assert.doesNotMatch(newerInterpretation.recommendations[0], /직전과 직후/);
   await DreamStorage.deleteDream(past.id);
   assert.doesNotMatch((await dreamInterpreter.analyzeDream(current.content, 'fear', true, current.id)).interpretation, /최근 기록/);
   const legacy = { ...past, interpretedAt: undefined };
@@ -373,7 +377,7 @@ async function main() {
     { dreamId: legacy.id, isAccurate: false, helpfulness: 1 },
   ]));
   assert.match((await dreamInterpreter.analyzeDream(current.content, 'fear', true)).recommendations[0],
-    /첫 장면과 마지막 장면/, 'legacy ratings use the last vote per recorded dream');
+    /직전과 직후/, 'legacy ratings use the last vote per recorded dream');
   values.set('dream_feedback', '{}');
   assert.match((await dreamInterpreter.analyzeDream(current.content, 'fear', true, current.id)).interpretation, /최근 기록 1개/);
   const generate = native.generate;
@@ -389,12 +393,46 @@ async function main() {
   const noClue = await dreamInterpreter.analyzeDream('아침', '', true);
   assert.match(noClue.interpretation, /뚜렷한 상징 단서가 적어요/);
   assert.equal((await dreamInterpreter.analyzeDream(firstDream)).source, 'ai');
-  assert.match(lastPrompt, /장면 후보.*숨겨진 물건이나 장소를 발견하는 장면/);
-  await dreamInterpreter.analyzeDream('아침');
-  assert.doesNotMatch(lastPrompt, /장면 후보/);
-  await dreamInterpreter.analyzeDream('쫓아오는 사람은 없었고 방에 앉아 있었다.');
-  assert.doesNotMatch(lastPrompt, /장면 후보/, 'a simple negation fixture should not suggest a chase');
+  assert.match(lastPrompt, /관점 목록:[\s\S]*숨겨진 물건이나 장소를 발견하는 장면/);
+  const beforeSparse = generationCalls;
+  for (const vague of ['아침', '꿈 내용이 잘 기억이 안 나요.']) {
+    assert.equal((await dreamInterpreter.analyzeDream(vague)).source, 'offline');
+  }
+  assert.equal(generationCalls, beforeSparse, 'a vague memory must not request generated interpretation');
+  const negation = await dreamInterpreter.analyzeDream('쫓아오는 사람은 없었고 방에 앉아 있었다.');
+  assert.doesNotMatch(negation.interpretation, /무엇을 피하려 했는지/, 'a simple negation fixture should not suggest a chase');
   console.log('PASS: bundled scene model guides a first interpretation and abstains with little evidence');
+  const { getDreamNarrative } = load(root + '/src/services/DreamNarrative.ts');
+  const { readDreamReflectionSelection } = load(root + '/src/services/DreamReflectionOptions.ts');
+  const story = '바닷가를 걸었다. 그런데 난간을 붙잡고 올라갔다. 뒤쪽으로 물이 빠져나갔다.';
+  const excerpts = getDreamNarrative(story);
+  assert.deepEqual(excerpts.map(line => line.id), ['A', 'B', 'C']);
+  assert.ok(excerpts.every(({ text }) => story.includes(text)));
+  assert.deepEqual(getDreamNarrative('꿈 내용이 잘 기억이 안 나요.'), []);
+  const choices = Array.from({ length: 3 }, (_, index) => ({
+    heading: `관점 ${index + 1}`,
+    question: `장면 ${index + 1}에서 무엇이 달랐나요?`,
+  }));
+  assert.deepEqual(readDreamReflectionSelection('선택: 2, 1', choices), [1, 0]);
+  assert.deepEqual(readDreamReflectionSelection('1번', choices), [0]);
+  assert.deepEqual(readDreamReflectionSelection('선택: 2, 2', choices), [1]);
+  assert.deepEqual(readDreamReflectionSelection('선택: 2, 4', choices), []);
+  assert.deepEqual(readDreamReflectionSelection('2. 관점 2 · 장면 2에서 무엇이 달랐나요.', choices), [1]);
+  assert.deepEqual(readDreamReflectionSelection('2번, 장면 2에서 무엇이 달랐나요?', choices), [1]);
+  assert.deepEqual(readDreamReflectionSelection('2번, 원문에 없는 행동을 지어냄', choices), []);
+  assert.deepEqual(readDreamReflectionSelection('선택: 1\n원문에 없는 행동을 지어냄', choices), []);
+  const firstOption = await dreamInterpreter.analyzeDream(story, 'fear', true);
+  native.generate = async () => '선택: 2, 1';
+  const ranked = await dreamInterpreter.analyzeDream(story, 'fear');
+  native.generate = generate;
+  assert.equal(ranked.source, 'ai');
+  assert.notEqual(ranked.summary, firstOption.summary, 'AI selection changes the displayed perspective');
+  assert.ok(excerpts.every(({ text }) => ranked.interpretation.includes(`「${text}」`)));
+  const missedMeeting = await dreamInterpreter.analyzeDream(
+    '건널목 저쪽에 학교 친구와 닮은 사람이 보였다. 차량이 지나간 뒤 다시 바라보니 그 사람은 보이지 않았다.', '', true
+  );
+  assert.doesNotMatch(missedMeeting.summary, /다시 만나거나 가까워지는/);
+  console.log('PASS: chronological evidence, bounded model selection and rejection of generated prose');
   assert.ok(!fs.readFileSync(root + '/src/services/LocalAIService.ts', 'utf8').includes('fetch('));
   console.log('PASS: backup validation, HTML escaping, concurrent saves, corruption preservation, local date, AI parsing and offline fallback');
 }
