@@ -29,6 +29,7 @@ const native = {
 function load(file) {
   file = path.resolve(file);
   if (!path.extname(file)) file += '.ts';
+  if (path.extname(file) === '.json') return require(file);
   if (cache.has(file)) return cache.get(file).exports;
   const module = { exports: {} };
   cache.set(file, module);
@@ -380,6 +381,20 @@ async function main() {
   assert.equal((await dreamInterpreter.analyzeDream(current.content, 'fear')).source, 'offline');
   native.generate = generate;
   console.log('PASS: personalized history, revised ratings, local prompt boundaries and malformed model response');
+  values.delete('dream_records');
+  values.delete('dream_feedback');
+  const firstDream = '벽 틈을 들추자 생각지도 못한 통로가 나타났어요.';
+  const firstOffline = await dreamInterpreter.analyzeDream(firstDream, '', true);
+  assert.match(firstOffline.interpretation, /새로운 것을 발견한 순간/, 'bundled model works before a first record is saved');
+  const noClue = await dreamInterpreter.analyzeDream('아침', '', true);
+  assert.match(noClue.interpretation, /뚜렷한 상징 단서가 적어요/);
+  assert.equal((await dreamInterpreter.analyzeDream(firstDream)).source, 'ai');
+  assert.match(lastPrompt, /장면 후보.*숨겨진 물건이나 장소를 발견하는 장면/);
+  await dreamInterpreter.analyzeDream('아침');
+  assert.doesNotMatch(lastPrompt, /장면 후보/);
+  await dreamInterpreter.analyzeDream('쫓아오는 사람은 없었고 방에 앉아 있었다.');
+  assert.doesNotMatch(lastPrompt, /장면 후보/, 'a simple negation fixture should not suggest a chase');
+  console.log('PASS: bundled scene model guides a first interpretation and abstains with little evidence');
   assert.ok(!fs.readFileSync(root + '/src/services/LocalAIService.ts', 'utf8').includes('fetch('));
   console.log('PASS: backup validation, HTML escaping, concurrent saves, corruption preservation, local date, AI parsing and offline fallback');
 }
