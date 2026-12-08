@@ -93,25 +93,27 @@ export default function HistoryScreen() {
     const preview = item.content.trim() || '제목 없는 꿈';
     return (
       <TouchableOpacity
-        style={[styles.dreamItem, { borderBottomColor: colors.border }]}
+        style={[styles.dreamItem, { backgroundColor: colors.surface, borderColor: colors.border }]}
         onPress={() => setSelected(item)}
         activeOpacity={0.72}
         accessibilityRole="button"
-        accessibilityLabel={`${formatRelativeDate(item.date)} 꿈 기록 열기, 감정 ${getEmotionLabel(item.emotion)}${item.isFavorite ? ', 즐겨찾기' : ''}, ${preview.slice(0, 50)}`}
+        accessibilityLabel={`${formatRelativeDate(item.date)} 꿈 기록 열기${item.emotion ? `, 감정 ${getEmotionLabel(item.emotion)}` : ''}${item.isFavorite ? ', 즐겨찾기' : ''}, ${preview.slice(0, 50)}`}
       >
         <Image source={DREAM_ARTWORK[scene.id]} style={styles.thumbnail} accessible={false} />
         <View style={styles.entryBody}>
           <View style={styles.dreamInfo}>
             <Text style={[styles.metadata, { color: colors.accent }]}>{formatRelativeDate(item.date)}</Text>
-            <EmotionIcon emotion={item.emotion} size={16} />
+            {item.emotion ? <EmotionIcon emotion={item.emotion} size={16} /> : null}
             {item.isFavorite && <Ionicons name="heart" size={13} color={colors.error} />}
           </View>
           <Text style={[styles.dreamContent, { color: colors.text }]} numberOfLines={2}>{preview}</Text>
-          <Text style={[styles.metadata, { color: colors.textSecondary }]}>
-            {getDreamTypeLabel(item.dreamType)} · {item.interpretation ? '해석 있음' : '기록만 저장됨'}
-          </Text>
+          <View style={styles.dreamInfo}>
+            <Text style={[styles.metadata, { color: colors.textSecondary }]}>{getDreamTypeLabel(item.dreamType)} ·</Text>
+            {item.interpretation && <Ionicons name="sparkles-outline" size={13} color={colors.accent} aria-hidden />}
+            <Text style={[styles.metadata, { color: colors.textSecondary }]}>{item.interpretation ? '해석 있음' : '기록만 저장됨'}</Text>
+          </View>
         </View>
-        <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
+        <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} aria-hidden />
       </TouchableOpacity>
     );
   };
@@ -224,8 +226,8 @@ const styles = StyleSheet.create({
   filterChip: { minHeight: 44, justifyContent: 'center', borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 11 },
   listContainer: { paddingHorizontal: 24, paddingBottom: 28 },
   emptyListContainer: { flexGrow: 1 },
-  dreamItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
-  thumbnail: { width: 72, height: 72, borderRadius: 12, backgroundColor: '#162740' },
+  dreamItem: { flexDirection: 'row', alignItems: 'center', gap: 11, padding: 10, paddingRight: 12, borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, marginTop: 8 },
+  thumbnail: { width: 72, height: 84, borderRadius: 9, backgroundColor: '#162740' },
   entryBody: { flex: 1, minWidth: 0, gap: 3 },
   dreamInfo: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   dreamContent: { fontSize: 16, lineHeight: 23, fontWeight: '700', letterSpacing: -0.2 },

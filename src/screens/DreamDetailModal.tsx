@@ -187,8 +187,10 @@ export default function DreamDetailModal({ dream: initial, visible, onClose, onC
           <Text style={[styles.date, { color: colors.textSecondary }]}>{formatFullDate(dream.date)}</Text>
 
           <View style={styles.metaRow}>
-            <EmotionIcon emotion={dream.emotion} size={22} />
-            <Text style={[styles.metaText, { color: colors.text }]}>{getEmotionLabel(dream.emotion)}</Text>
+            {dream.emotion && <>
+              <EmotionIcon emotion={dream.emotion} size={22} />
+              <Text style={[styles.metaText, { color: colors.text }]}>{getEmotionLabel(dream.emotion)}</Text>
+            </>}
             {dream.dreamType ? (
               <View style={[styles.chip, { backgroundColor: colors.primary + '22' }]}>
                 <Text style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>
