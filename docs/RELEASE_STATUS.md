@@ -1,5 +1,14 @@
 # iOS 배포 상태
 
+## TestFlight 1.2.4(26) 꿈 해석 개선
+
+- 2026-12-08, 꿈 해석 개인화, 사전 학습, 데이터 확장, 장면 오분류 보완, 원문 근거 해석 브랜치를 차례대로 병합했다. 빌드 소스는 원격 main의 `2a85d0a`다.
+- Node.js 22.23.3에서 타입 검사, 회귀 검사, 병합 범위의 `git diff --check`가 통과했다.
+- [EAS iOS production 빌드](https://expo.dev/accounts/qlsl1198/projects/DreamInterpreterApp/builds/1d08ffe7-a6cc-47f2-9e13-2a9271bc0b08)에서 1.2.4(26)을 생성했다. 내려받은 IPA에서 압축 무결성, 코드 서명, 버전, 번들 ID, 비면제 암호화 미사용을 확인했다.
+- [App Store Connect 전송](https://expo.dev/accounts/qlsl1198/projects/DreamInterpreterApp/submissions/41456230-2687-41a2-8144-2f078420965f) 완료. 대상은 [드림로그 TestFlight](https://appstoreconnect.apple.com/apps/6825689455/testflight/ios)다.
+- 2026-12-08 11:23 KST, Apple TestFlight가 기존 테스터 계정에 1.2.4(26) 설치 가능 안내를 보냈다. 이 메일로 Apple 처리 완료 및 해당 테스터의 빌드 배포를 확인했다. App Store 심사를 제출하지 않았다.
+- 테스트 범위는 같은 상징을 담은 다른 장면의 비교, 기록이 적을 때의 기본 해석, 지원 기기의 온디바이스 관점 선택이다. iPhone 실기기 설치와 앱 실행은 이번 작업에서 검증하지 않았다.
+
 ## TestFlight 1.2.4(25): 본문 단서 먼저 · 몽이의 아침 한 조각
 
 2026-11-24 [TestFlight 1.2.4(25)](https://appstoreconnect.apple.com/teams/9971145e-f3dc-41f3-bf29-f35c9129157c/apps/6825689455/testflight/ios/86529542-04c9-45bf-a003-ea701432400c)
