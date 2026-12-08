@@ -24,6 +24,7 @@ export interface DreamRecord {
   tags?: string[];
   notes?: string;
   interpretationStale?: boolean;
+  interpretedAt?: string;
 }
 
 const DREAMS_KEY = 'dream_records';
@@ -74,7 +75,7 @@ export class DreamStorage {
       if (index < 0) return null;
       const dream = dreams[index];
       if (dream.content !== content || dream.emotion !== emotion) throw Error('기록이 변경됐어요. 다시 해석해 주세요.');
-      const updated = { ...dream, ...result, interpretationStale: false };
+      const updated = { ...dream, ...result, interpretationStale: false, interpretedAt: new Date().toISOString() };
       if (!validateDream(updated)) throw Error('Invalid analysis');
       dreams[index] = updated;
       await AsyncStorage.setItem(DREAMS_KEY, JSON.stringify(dreams));

@@ -18,6 +18,7 @@ import { LocalAIService } from '../services/LocalAIService';
 import { dreamInterpreter } from '../services/DreamInterpreter';
 import { APP_CONFIG, EMOTIONS } from '../constants/AppConfig';
 import DreamEvidence from '../components/DreamEvidence';
+import InterpretationRating from '../components/InterpretationRating';
 import DreamSceneCard from '../components/DreamSceneCard';
 import EmotionIcon from '../components/EmotionIcon';
 import { dreamLayout } from '../constants/DreamDesign';
@@ -59,7 +60,7 @@ export default function DreamDetailModal({ dream: initial, visible, onClose, onC
     setAnalyzing(true);
     try {
       const status = await LocalAIService.getStatus();
-      const result = await dreamInterpreter.analyzeDream(dream.content, dream.emotion, !status.available);
+      const result = await dreamInterpreter.analyzeDream(dream.content, dream.emotion, !status.available, dream.id);
       const saved = await DreamStorage.saveAnalysis(dream.id, dream.content, dream.emotion, {
         interpretation: result.interpretation, confidence: result.confidence,
         recommendations: result.recommendations, themes: result.themes, matchedSymbols: result.matchedSymbols,
@@ -250,6 +251,10 @@ export default function DreamDetailModal({ dream: initial, visible, onClose, onC
                 </View>
               ))}
             </>
+          )}
+
+          {dream.interpretation && !dream.interpretationStale && !editing && (
+            <InterpretationRating key={dream.id} dreamId={dream.id} interpretedAt={dream.interpretedAt} />
           )}
 
           {dream.notes ? (

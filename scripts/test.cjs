@@ -7,6 +7,7 @@ const root = path.resolve(__dirname, '..');
 const cache = new Map();
 const values = new Map();
 let generationCalls = 0;
+let lastPrompt = '';
 const storage = {
   async getItem(key) { await Promise.resolve(); return values.get(key) ?? null; },
   async setItem(key, value) { await Promise.resolve(); values.set(key, value); },
@@ -17,9 +18,10 @@ const storage = {
 };
 const native = {
   async status() { return { available: true, message: 'ready' }; },
-  async generate() {
+  async generate(_instructions, prompt) {
     generationCalls++;
-    return '1. 주요 테마: 변화, 자유\n2. 한 줄 요약: 새로운 시작\n3. 심리적 해석: 첫 문단\n이어지는 문단\n4. 조언:\n- 일기를 써보세요\n- 쉬어보세요\n5. 신뢰도: 72%';
+    lastPrompt = prompt;
+    return '1. 주요 테마: 변화, 자유\n2. 한 줄 요약: 새로운 시작\n3. 심리적 해석: 첫 문단\n\n이어지는 문단에는 추천과 조언이라는 말이 들어갑니다.\n4. 조언:\n- 일기를 써보세요\n- 쉬어보세요\n5. 신뢰도: 72%';
   },
   cancel() {},
 };
@@ -316,13 +318,68 @@ async function main() {
   const result = await dreamInterpreter.analyzeDream(record.content, 'joy');
   assert.equal(result.source, 'ai');
   assert.equal(result.confidence, 0.72, 'section number must not be parsed as confidence');
-  assert.ok(result.interpretation.includes('이어지는 문단'));
+  assert.equal(result.interpretation, '첫 문단\n\n이어지는 문단에는 추천과 조언이라는 말이 들어갑니다.');
   assert.equal(result.recommendations.length, 2);
   assert.equal(generationCalls, 1);
   native.status = async () => ({ available: false, message: 'not supported' });
   const fallback = await dreamInterpreter.analyzeDream(record.content, 'joy');
   assert.equal(fallback.source, 'offline');
   assert.equal(generationCalls, 1, 'unavailable AI must not generate');
+  const { FeedbackService } = load(root + '/src/services/FeedbackService.ts');
+  const ratedAt = '2026-10-25T00:00:00Z';
+  const past = { ...record, id: 'past', emotion: 'fear', interpretedAt: ratedAt, content: '바다의 파도 너머 숨은 장면' };
+  const current = { ...past, id: 'current', content: '바다 위로 파도가 밀려왔다' };
+  const unrelated = { ...past, id: 'unrelated', content: '고양이가 다가왔다', matchedSymbols: ['바다'] };
+  values.set('dream_records', JSON.stringify([past, current, unrelated]));
+  const rate = (dreamId, isAccurate, interpretedAt = ratedAt) => FeedbackService.saveInterpretationFeedback({
+    dreamId, isAccurate, interpretedAt, helpfulness: isAccurate ? 5 : 1, timestamp: ratedAt,
+  });
+  await Promise.all([rate(past.id, false), rate(unrelated.id, true)]);
+  assert.equal((await FeedbackService.getFeedback()).length, 2, 'concurrent ratings keep unrelated votes');
+
+  const personalized = await dreamInterpreter.analyzeDream(current.content, current.emotion, true, current.id);
+  assert.match(personalized.interpretation, /최근 기록 1개/);
+  assert.match(personalized.interpretation, /1개에서 이번과 같은 감정/);
+  assert.match(personalized.interpretation, /두려움이 커진 순간/);
+  assert.match(personalized.recommendations[0], /첫 장면과 마지막 장면/);
+  assert.ok(!personalized.interpretation.includes('숨은 장면'));
+  assert.equal(generationCalls, 1);
+
+  native.status = async () => ({ available: true, message: 'ready' });
+  assert.equal((await dreamInterpreter.analyzeDream(current.content, current.emotion, false, current.id)).source, 'ai');
+  assert.match(lastPrompt, /바다: 이전 기록 1개, 같은 감정 1개/);
+  assert.match(lastPrompt, /기존 해석은 도움이 적었어요/);
+  assert.ok(!lastPrompt.includes('숨은 장면'), 'AI prompt receives only aggregate history');
+
+  await rate(past.id, true);
+  assert.equal((await FeedbackService.getFeedback()).length, 2, 'a new rating replaces the previous rating for the same dream');
+  const updatedRating = await dreamInterpreter.analyzeDream(current.content, 'joy', true, current.id);
+  assert.doesNotMatch(updatedRating.recommendations[0], /첫 장면과 마지막 장면/);
+  assert.match(updatedRating.interpretation, /기분이 가장 밝아졌나요/);
+  assert.doesNotMatch(updatedRating.interpretation, /같은 감정/);
+
+  await rate(past.id, false);
+  await DreamStorage.saveAnalysis(past.id, past.content, past.emotion, { interpretation: '새 해석', confidence: 0.7 });
+  await assert.rejects(() => rate(past.id, false), 'outdated screens cannot overwrite newer ratings');
+  const newerInterpretation = await dreamInterpreter.analyzeDream(current.content, 'fear', true, current.id);
+  assert.doesNotMatch(newerInterpretation.recommendations[0], /첫 장면과 마지막 장면/);
+  await DreamStorage.deleteDream(past.id);
+  assert.doesNotMatch((await dreamInterpreter.analyzeDream(current.content, 'fear', true, current.id)).interpretation, /최근 기록/);
+  const legacy = { ...past, interpretedAt: undefined };
+  values.set('dream_records', JSON.stringify([legacy]));
+  values.set('dream_feedback', JSON.stringify([
+    { dreamId: legacy.id, isAccurate: true, helpfulness: 5 },
+    { dreamId: legacy.id, isAccurate: false, helpfulness: 1 },
+  ]));
+  assert.match((await dreamInterpreter.analyzeDream(current.content, 'fear', true)).recommendations[0],
+    /첫 장면과 마지막 장면/, 'legacy ratings use the last vote per recorded dream');
+  values.set('dream_feedback', '{}');
+  assert.match((await dreamInterpreter.analyzeDream(current.content, 'fear', true, current.id)).interpretation, /최근 기록 1개/);
+  const generate = native.generate;
+  native.generate = async () => '형식을 벗어난 답변';
+  assert.equal((await dreamInterpreter.analyzeDream(current.content, 'fear')).source, 'offline');
+  native.generate = generate;
+  console.log('PASS: personalized history, revised ratings, local prompt boundaries and malformed model response');
   assert.ok(!fs.readFileSync(root + '/src/services/LocalAIService.ts', 'utf8').includes('fetch('));
   console.log('PASS: backup validation, HTML escaping, concurrent saves, corruption preservation, local date, AI parsing and offline fallback');
 }

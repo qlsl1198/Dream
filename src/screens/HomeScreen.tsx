@@ -27,7 +27,7 @@ import { withStorageLock } from '../services/StorageQueue';
 import { dreamLayout } from '../constants/DreamDesign';
 import { useTheme } from '../contexts/ThemeContext';
 import { DreamStorage, DreamRecord } from '../services/DreamStorage';
-import { FeedbackService } from '../services/FeedbackService';
+import InterpretationRating from '../components/InterpretationRating';
 import { LocalAIService } from '../services/LocalAIService';
 import { StreakService, StreakInfo } from '../services/StreakService';
 import { dreamInterpreter, DreamAnalysisResult } from '../services/DreamInterpreter';
@@ -53,7 +53,7 @@ export default function HomeScreen() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [loadingProgress, setLoadingProgress] = useState(0);
   const [analysisResult, setAnalysisResult] = useState<DreamAnalysisResult | null>(null);
-  const [currentDreamId, setCurrentDreamId] = useState<string | null>(null);
+  const [ratedDream, setRatedDream] = useState<Pick<DreamRecord, 'id' | 'interpretedAt'> | null>(null);
   const [dreams, setDreams] = useState<DreamRecord[] | null>(null);
   const [openedDreamId, setOpenedDreamId] = useState<string | null>(null);
   const stars = useMemo(() => getConstellationRecords(dreams ?? []), [dreams]);
@@ -199,6 +199,7 @@ export default function HomeScreen() {
       content: dreamContent.trim(),
       emotion,
       interpretation: result?.interpretation ?? '',
+      interpretedAt: result ? now.toISOString() : undefined,
       date: localDateKey(now),
       createdAt: now.toISOString(),
       confidence: result?.confidence ?? 0,
@@ -216,7 +217,7 @@ export default function HomeScreen() {
     setDreamType('normal');
     setResultScene(result ? { content: record.content, symbols: result.matchedSymbols } : null);
     refreshDreams();
-    setCurrentDreamId(dreamId);
+    setRatedDream(result ? { id: record.id, interpretedAt: record.interpretedAt } : null);
     setAnalysisResult(result ?? null);
     StreakService.getStreakInfo().then(setStreak).catch(() => {});
   };
@@ -236,21 +237,6 @@ export default function HomeScreen() {
     } finally {
       busy.current = false;
       setIsAnalyzing(false);
-    }
-  };
-
-  const handleFeedback = async (isHelpful: boolean) => {
-    if (!currentDreamId) return;
-    try {
-      await FeedbackService.saveInterpretationFeedback({
-        dreamId: currentDreamId,
-        isAccurate: isHelpful,
-        helpfulness: isHelpful ? 5 : 1,
-        timestamp: new Date().toISOString(),
-      });
-      Alert.alert('감사합니다', isHelpful ? '도움이 되었다니 기쁩니다!' : '더 나은 해석을 위해 반영할게요.');
-    } catch (error) {
-      console.error('피드백 저장 오류:', error);
     }
   };
 
@@ -447,7 +433,7 @@ export default function HomeScreen() {
 
           <View accessibilityLiveRegion="polite" style={styles.offlineBanner}>
             <Ionicons name="shield-checkmark-outline" size={16} color={colors.accent} />
-            <Text style={[styles.offlineText, { color: colors.textSecondary, flex: 1 }]}>{aiStatus}</Text>
+            <Text style={[styles.offlineText, { color: colors.textSecondary, flex: 1 }]}>{aiStatus}{'\n기기에 저장한 관련 기록과 평가를 해석에 참고해요.'}</Text>
           </View>
 
           <TouchableOpacity
@@ -496,23 +482,7 @@ export default function HomeScreen() {
                   </View>
                 ))}
 
-                <Text style={[styles.feedbackTitle, { color: colors.text }]}>도움이 되었나요?</Text>
-                <View style={styles.feedbackButtons}>
-                  <TouchableOpacity
-                    style={[styles.feedbackButton, { backgroundColor: colors.success }]}
-                    onPress={() => handleFeedback(true)}
-                  >
-                    <Ionicons name="thumbs-up" size={16} color="#fff" />
-                    <Text style={styles.feedbackButtonText}>도움됨</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.feedbackButton, { backgroundColor: colors.error }]}
-                    onPress={() => handleFeedback(false)}
-                  >
-                    <Ionicons name="thumbs-down" size={16} color="#fff" />
-                    <Text style={styles.feedbackButtonText}>별로예요</Text>
-                  </TouchableOpacity>
-                </View>
+                {ratedDream && <InterpretationRating key={ratedDream.id} dreamId={ratedDream.id} interpretedAt={ratedDream.interpretedAt} />}
               </View>
               {resultScene && <DreamSceneCard content={resultScene.content} symbols={resultScene.symbols} />}
             </View>
@@ -621,16 +591,4 @@ const styles = StyleSheet.create({
   bodyText: { fontSize: 14, lineHeight: 22 },
   recoRow: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 8 },
   bullet: { width: 5, height: 5, borderRadius: 3, marginTop: 8, marginRight: 10 },
-  feedbackTitle: { textAlign: 'center', fontWeight: '600', marginTop: 18, marginBottom: 10 },
-  feedbackButtons: { flexDirection: 'row', justifyContent: 'space-around' },
-  feedbackButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 20,
-    minWidth: 110,
-    justifyContent: 'center',
-  },
-  feedbackButtonText: { color: '#fff', fontWeight: '600', marginLeft: 6 },
 });

@@ -10,6 +10,7 @@ export function validateDream(value: unknown): value is DreamRecord {
   if (!object(value)) return false;
   return text(value.id, 100) && value.id.length > 0 && text(value.content, 5000) &&
     text(value.interpretation) && text(value.emotion, 30) && date(value.date) &&
+    (value.interpretedAt === undefined || date(value.interpretedAt)) &&
     (value.createdAt === undefined || date(value.createdAt)) &&
     typeof value.confidence === 'number' && Number.isFinite(value.confidence) && value.confidence >= 0 && value.confidence <= 1 &&
     strings(value.recommendations) && strings(value.themes) && strings(value.matchedSymbols) && strings(value.tags) &&

@@ -1,8 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { DreamStorage } from './DreamStorage';
+import { withStorageLock } from './StorageQueue';
 
 export interface InterpretationFeedback {
   kind: 'interpretation';
   dreamId: string;
+  interpretedAt?: string;
   isAccurate: boolean;
   helpfulness: number;
   suggestions?: string;
@@ -40,8 +43,15 @@ export class FeedbackService {
         return;
       }
 
-      const existingFeedback = await this.getInterpretationFeedback();
-      await AsyncStorage.setItem(FEEDBACK_KEY, JSON.stringify([...existingFeedback, feedback]));
+      await withStorageLock(async () => {
+        const dream = await DreamStorage.getDreamById(feedback.dreamId);
+        if (!dream?.interpretation || dream.interpretationStale || dream.interpretedAt !== feedback.interpretedAt) {
+          throw new Error('The interpretation has changed or is no longer available.');
+        }
+        const existingFeedback = await this.getInterpretationFeedback();
+        const otherDreams = existingFeedback.filter(vote => vote.dreamId !== feedback.dreamId);
+        await AsyncStorage.setItem(FEEDBACK_KEY, JSON.stringify([...otherDreams, feedback]));
+      });
     } catch (error) {
       console.error('피드백 저장 오류:', error);
       throw new Error('피드백을 저장하는 중 오류가 발생했습니다.');
@@ -65,7 +75,10 @@ export class FeedbackService {
   static async getInterpretationFeedback(): Promise<InterpretationFeedback[]> {
     try {
       const feedbackJson = await AsyncStorage.getItem(FEEDBACK_KEY);
-      return feedbackJson ? JSON.parse(feedbackJson) : [];
+      const parsed: unknown = feedbackJson ? JSON.parse(feedbackJson) : [];
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(vote => vote && typeof vote.dreamId === 'string'
+        && typeof vote.isAccurate === 'boolean' && typeof vote.helpfulness === 'number');
     } catch {
       return [];
     }
@@ -82,7 +95,7 @@ export class FeedbackService {
 
   static async getFeedbackForDream(dreamId: string): Promise<InterpretationFeedback | null> {
     const allFeedback = await this.getInterpretationFeedback();
-    return allFeedback.find((feedback) => feedback.dreamId === dreamId) || null;
+    return [...allFeedback].reverse().find(feedback => feedback.dreamId === dreamId) || null;
   }
 
   static async getFeedbackStats(): Promise<{
