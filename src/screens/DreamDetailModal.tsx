@@ -159,9 +159,9 @@ export default function DreamDetailModal({ dream: initial, visible, onClose, onC
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={dreamLayout.body}>
+        <ScrollView contentContainerStyle={dreamLayout.body} keyboardShouldPersistTaps="handled">
           {editing && <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>꿈 기록 수정</Text>
+            <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>꿈 기록 수정</Text>
             <TextInput accessibilityLabel="수정할 꿈 내용" value={editContent} onChangeText={setEditContent}
               editable={!saving} maxLength={5000} multiline textAlignVertical="top"
               style={{ color: colors.text, borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 12, minHeight: 150, fontSize: 16 }} />
@@ -185,14 +185,13 @@ export default function DreamDetailModal({ dream: initial, visible, onClose, onC
             </TouchableOpacity>
           </View>}
           <Text style={[styles.date, { color: colors.textSecondary }]}>{formatFullDate(dream.date)}</Text>
-          <DreamSceneCard content={dream.content} symbols={dream.matchedSymbols} />
 
           <View style={styles.metaRow}>
             <EmotionIcon emotion={dream.emotion} size={22} />
             <Text style={[styles.metaText, { color: colors.text }]}>{getEmotionLabel(dream.emotion)}</Text>
             {dream.dreamType ? (
               <View style={[styles.chip, { backgroundColor: colors.primary + '22' }]}>
-                <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '600' }}>
+                <Text style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>
                   {getDreamTypeLabel(dream.dreamType)}
                 </Text>
               </View>
@@ -210,7 +209,7 @@ export default function DreamDetailModal({ dream: initial, visible, onClose, onC
             </View>
           )}
 
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>꿈 내용</Text>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>꿈 내용</Text>
           <Text style={[styles.content, { color: colors.text }]}>{dream.content}</Text>
 
           {dream.tags && dream.tags.length > 0 && (
@@ -224,7 +223,7 @@ export default function DreamDetailModal({ dream: initial, visible, onClose, onC
           )}
 
           {dream.interpretation ? <DreamEvidence content={dream.content} /> : null}
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>해석</Text>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>해석</Text>
           {dream.interpretationStale && <Text style={{ color: colors.warning, lineHeight: 22 }}>
             수정 전 내용 기준의 해석이에요. 원할 때 다시 해석할 수 있어요.
           </Text>}
@@ -243,7 +242,7 @@ export default function DreamDetailModal({ dream: initial, visible, onClose, onC
 
           {dream.recommendations && dream.recommendations.length > 0 && (
             <>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>추천 활동</Text>
+              <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>추천 활동</Text>
               {dream.recommendations.map((r) => (
                 <View key={r} style={styles.recoRow}>
                   <View style={[styles.bullet, { backgroundColor: colors.primary }]} />
@@ -257,9 +256,11 @@ export default function DreamDetailModal({ dream: initial, visible, onClose, onC
             <InterpretationRating key={dream.id} dreamId={dream.id} interpretedAt={dream.interpretedAt} />
           )}
 
+          <DreamSceneCard content={dream.content} symbols={dream.matchedSymbols} />
+
           {dream.notes ? (
             <>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>메모</Text>
+              <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>메모</Text>
               <Text style={[styles.content, { color: colors.textSecondary }]}>{dream.notes}</Text>
             </>
           ) : null}
@@ -288,13 +289,13 @@ const styles = StyleSheet.create({
   iconBtn: { padding: 10, minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
   closeButton: { minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
   body: { padding: 20, paddingBottom: 40 },
-  date: { fontSize: 13, marginBottom: 10 },
+  date: { fontSize: 14, fontWeight: '600', marginBottom: 12 },
   metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
   metaText: { fontSize: 15, fontWeight: '600' },
   chip: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
   scoreRow: { flexDirection: 'row', gap: 16, marginBottom: 12 },
   sectionTitle: { fontSize: 18, fontWeight: '700', marginTop: 24, marginBottom: 12 },
-  content: { fontSize: 15, lineHeight: 24 },
+  content: { fontSize: 16, lineHeight: 27 },
   card: { borderWidth: 1, borderRadius: 22, padding: 20 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   tag: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 4 },

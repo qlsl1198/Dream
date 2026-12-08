@@ -28,7 +28,7 @@ interface ThemeContextType {
 }
 
 const lightColors: ThemeColors = {
-  background: '#F7F4EE',
+  background: '#FAF6EE',
   surface: '#FFFFFF',
   primary: '#1E3A5F',
   secondary: '#3D5A80',
@@ -36,30 +36,30 @@ const lightColors: ThemeColors = {
   onAccent: '#FFFFFF',
   text: '#152238',
   textSecondary: '#5B6B7C',
-  border: '#D8E0EA',
-  success: '#2F9E7B',
+  border: '#DED7CC',
+  success: '#207459',
   warning: '#D97706',
   error: '#DC2626',
   inputBackground: '#FFFFFF',
-  inputBorder: '#D8E0EA',
+  inputBorder: '#DED7CC',
   shadow: 'rgba(21, 34, 56, 0.08)',
 };
 
 const darkColors: ThemeColors = {
-  background: '#0B1426',
-  surface: '#15243A',
+  background: '#0B1223',
+  surface: '#141E34',
   primary: '#45658C',
   secondary: '#9BB4D4',
   accent: '#E8CE96',
   onAccent: '#0B1426',
   text: '#F7F1E5',
   textSecondary: '#A7B5C9',
-  border: '#2B3B54',
+  border: '#303B54',
   success: '#34D399',
   warning: '#FBBF24',
   error: '#F87171',
-  inputBackground: '#15243A',
-  inputBorder: '#2B3B54',
+  inputBackground: '#151F35',
+  inputBorder: '#303B54',
   shadow: 'rgba(0, 0, 0, 0.35)',
 };
 
