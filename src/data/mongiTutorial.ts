@@ -17,7 +17,7 @@ export const MONGI_TUTORIAL: readonly TutorialStep[] = [
     speech: '앨범 탭에서 지난 꿈과 해석을 다시 만날 수 있어. 꿈이 쌓일수록 홈의 별자리에도 작은 이야기가 모여.',
     icon: 'journal-outline', label: '기록에서 다시 보기', detail: '소중한 기록은 설정의 백업 기능으로 직접 내보낼 수 있어요.' },
   { id: 'discover', mood: 'surprised', title: '꿈속 상징이 궁금하다면?',
-    speech: '상징 탭에서 물, 숲, 동물 같은 상징을 찾아봐. 여정 탭에서는 쌓인 꿈의 감정과 흐름을 돌아볼 수 있어.',
+    speech: '도감 탭에서 물, 숲, 동물 같은 상징을 찾아봐. 여정 탭에서는 쌓인 꿈의 감정과 흐름을 돌아볼 수 있어.',
     icon: 'book-outline', label: '사전과 통계로 넓혀가는 꿈의 여정', detail: '상징 해석은 참고용이에요. 미래를 예언하거나 의학적·심리적 진단을 하지 않아요.' },
   { id: 'privacy', mood: 'comfort', title: '네 이야기는 네 기기 안에.',
     speech: '꿈 기록과 AI 처리는 기기 안에서 이루어져. 공유나 백업은 네가 직접 선택할 때만 내보내. 편한 만큼만 이야기해줘!',

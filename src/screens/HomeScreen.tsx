@@ -9,14 +9,12 @@ import {
   Alert,
   Keyboard,
   ActivityIndicator,
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { useCallback } from 'react';
@@ -29,7 +27,7 @@ import DreamEvidence from '../components/DreamEvidence';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { decodeDraft, encodeDraft } from '../services/DreamDraft';
 import { withStorageLock } from '../services/StorageQueue';
-import { DreamDesign, dreamLayout } from '../constants/DreamDesign';
+import { dreamLayout } from '../constants/DreamDesign';
 import { useTheme } from '../contexts/ThemeContext';
 import { DreamStorage, DreamRecord } from '../services/DreamStorage';
 import InterpretationRating from '../components/InterpretationRating';
@@ -45,7 +43,6 @@ export default function HomeScreen() {
   const focused = useIsFocused();
   const { width, fontScale } = useWindowDimensions();
   const stackedControls = width < 360 || fontScale > 1.25;
-  const artworkHeight = (Math.min(width, 620) - 2 * DreamDesign.gutter) / 1.5;
   const scrollRef = useRef<ScrollView>(null);
   const inputRef = useRef<TextInput>(null);
   const scrollToResult = useRef(false);
@@ -206,6 +203,7 @@ export default function HomeScreen() {
     busy.current = true;
     Keyboard.dismiss();
     setOperation('save');
+    setSavedId(null);
     try {
       await saveAndShowResult();
     } catch {
@@ -264,31 +262,24 @@ export default function HomeScreen() {
         <View style={[dreamLayout.body, styles.page]}>
           <View style={styles.topHeader}>
             <View style={styles.wordmark}>
-              <Ionicons name="moon" size={17} color={colors.accent} />
+              <Ionicons name="moon" size={17} color={colors.accent} aria-hidden />
               <Text style={[styles.brand, { color: colors.text }]}>{APP_CONFIG.name}</Text>
             </View>
-            {streak && streak.currentStreak > 0 && (
+            {streak && streak.currentStreak > 0 ? (
               <View style={[styles.streakBadge, { backgroundColor: colors.surface }]}>
-                <Ionicons name="flame-outline" size={15} color={colors.accent} />
+                <Ionicons name="flame-outline" size={15} color={colors.accent} aria-hidden />
                 <Text style={[styles.streakText, { color: colors.text }]}>연속 {streak.currentStreak}일</Text>
               </View>
+            ) : (
+              <Text style={[styles.journalDate, { color: colors.textSecondary }]}>{formatFullDate(localDateKey(new Date()))}</Text>
             )}
           </View>
 
-          {!morningMode && (
-            <View style={[styles.hero, width >= 600 && styles.heroWide]}>
-              <Image source={require('../../assets/dream-world/moon-lake.png')} style={[styles.heroArtwork, { height: artworkHeight }]} accessible={false} />
-              <LinearGradient colors={['#0A1328', '#0A1328EF', '#0A132840', '#0A132810']} locations={[0, 0.31, 0.67, 1]}
-                start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
-              <View style={[styles.heroCopy, fontScale > 1.25 && styles.heroCopyLarge]}>
-                <Text accessibilityRole="header" style={styles.heading}>잊기 전에{'\n'}꿈을 남겨요</Text>
-                <Text style={styles.heroDate}>{formatFullDate(localDateKey(new Date()))}</Text>
-              </View>
-            </View>
-          )}
+          {!morningMode && <DreamCompanion count={dreams?.length ?? null} starDates={starDates} targets={stars} onOpen={setOpenedDreamId}
+            busy={operation === 'interpret'} justSaved={savedId !== null} emotion={emotion} focused={focused && !openedDreamId} />}
 
           <View style={styles.editorHeader}>
-            <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>{morningMode ? '기억나는 한 조각' : '꿈 일기'}</Text>
+            <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>{morningMode ? '기억나는 한 조각' : '오늘의 꿈'}</Text>
             {!morningMode && <Pressable accessibilityRole="button" accessibilityLabel="몽이의 아침 한 조각"
               disabled={!draftReady || isAnalyzing} onPress={() => { setMorningMode(true); inputRef.current?.focus(); }}
               style={({ pressed }) => [styles.fragmentLink, pressed && styles.pressed]}>
@@ -302,7 +293,7 @@ export default function HomeScreen() {
           <TextInput
             ref={inputRef}
             style={[styles.dreamInput, { color: colors.text }]}
-            placeholder={morningMode ? '예: 빨간 우산' : '가장 먼저 떠오르는 장면은 무엇인가요?'}
+            placeholder={morningMode ? '예: 빨간 우산' : '기억나는 장면을 적어보세요.'}
             placeholderTextColor={colors.textSecondary}
             selectionColor={colors.accent}
             onFocus={() => setInputFocused(true)}
@@ -318,7 +309,7 @@ export default function HomeScreen() {
             <View style={styles.editorFooter}>
               <View style={styles.draftNote}>
                 <Ionicons name="lock-closed-outline" size={13} color={colors.textSecondary} />
-                <Text style={[styles.offlineText, { color: colors.textSecondary }]}>이 기기에 자동 임시 저장</Text>
+                <Text style={[styles.offlineText, { color: colors.textSecondary }]}>{dreamContent ? '자동 임시 저장' : '이 기기에만 저장'}</Text>
               </View>
               <Text style={[styles.counter, { color: colors.textSecondary }]}>{dreamContent.length}/{APP_CONFIG.maxDreamLength}</Text>
             </View>
@@ -342,6 +333,7 @@ export default function HomeScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={item.label}
                 accessibilityState={{ selected: emotion === item.key }}
+                aria-pressed={emotion === item.key}
                 style={[
                   styles.emotionButton,
                   stackedControls && styles.emotionButtonWide,
@@ -353,7 +345,7 @@ export default function HomeScreen() {
                 disabled={isAnalyzing || !draftReady}
                 onPress={() => setEmotion(emotion === item.key ? '' : item.key)}
               >
-                <View style={styles.emotionIcon}><EmotionIcon emotion={item.key} size={24} color={emotion === item.key ? colors.onAccent : colors.accent} /></View>
+                <View style={styles.emotionIcon}><EmotionIcon emotion={item.key} size={22} color={emotion === item.key ? colors.onAccent : colors.accent} /></View>
                 <Text style={{ color: emotion === item.key ? colors.onAccent : colors.text, fontSize: 12, fontWeight: '600' }}>
                   {item.label}
                 </Text>
@@ -361,7 +353,7 @@ export default function HomeScreen() {
             ))}
           </View>
 
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="꿈 유형·수면·태그" accessibilityState={{ expanded: showAdvanced }} disabled={isAnalyzing} style={[styles.advancedToggle, { borderTopColor: colors.border }]} onPress={() => setShowAdvanced(!showAdvanced)}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="꿈 유형·수면·태그" accessibilityState={{ expanded: showAdvanced }} aria-expanded={showAdvanced} disabled={isAnalyzing} style={[styles.advancedToggle, { borderTopColor: colors.border }]} onPress={() => setShowAdvanced(!showAdvanced)}>
             <Ionicons name="options-outline" size={18} color={colors.accent} />
             <Text style={[styles.controlText, { color: colors.text, flex: 1 }]}>
               꿈 유형·수면·태그
@@ -493,8 +485,6 @@ export default function HomeScreen() {
               <Ionicons name="shield-checkmark-outline" size={15} color={colors.accent} />
               <Text style={[styles.offlineText, { color: colors.textSecondary, flex: 1 }]}>{aiStatus}</Text>
             </View>
-            <DreamCompanion count={dreams?.length ?? null} starDates={starDates} targets={stars} onOpen={setOpenedDreamId}
-              busy={operation === 'interpret'} justSaved={savedId !== null} emotion={emotion} focused={focused && !openedDreamId} />
             <Text style={[styles.disclaimer, { color: colors.textSecondary }]}>기기에 저장한 기록과 평가를 해석에 참고해요. 해석은 자기 성찰을 위한 참고이며 진단이나 예언이 아닙니다. 꿈 내용은 외부 서버로 전송되지 않습니다.</Text>
           </>}
         </View>
@@ -509,34 +499,28 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   page: { paddingTop: 10, maxWidth: 620 },
-  topHeader: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 },
+  topHeader: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 },
   wordmark: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
   brand: { fontSize: 19, fontWeight: '800', letterSpacing: -0.6 },
   streakBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 5, flexShrink: 1 },
   streakText: { fontWeight: '600', fontSize: 12 },
-  hero: { minHeight: 166, justifyContent: 'flex-end', borderRadius: 20, overflow: 'hidden', backgroundColor: '#0A1328', marginBottom: 14 },
-  heroWide: { minHeight: 210 },
-  heroArtwork: { position: 'absolute', top: 0, width: '100%' },
-  heroCopy: { paddingHorizontal: 20, paddingVertical: 18, width: '78%' },
-  heroCopyLarge: { width: '100%' },
-  heading: { fontSize: 33, lineHeight: 39, fontWeight: '800', letterSpacing: -1.1, color: '#FFF5DF' },
-  heroDate: { marginTop: 8, color: '#E5D6B5', fontSize: 13, lineHeight: 19, fontWeight: '600' },
+  journalDate: { fontSize: 12, lineHeight: 18, textAlign: 'right', flexShrink: 1 },
   editorHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', minHeight: 44 },
   fragmentLink: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 6, justifyContent: 'center' },
   fragmentHint: { fontSize: 14, lineHeight: 22, marginBottom: 12 },
   controlText: { fontSize: 13, fontWeight: '700' },
   sectionTitle: { fontSize: 17, lineHeight: 24, fontWeight: '700', letterSpacing: -0.3 },
   editor: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
-  dreamInput: { padding: 14, minHeight: 100, fontSize: 16, lineHeight: 24 },
+  dreamInput: { padding: 14, minHeight: 96, fontSize: 16, lineHeight: 24 },
   editorFooter: { paddingHorizontal: 14, paddingBottom: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   draftNote: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
   counter: { fontSize: 11, fontVariant: ['tabular-nums'] },
   emotionHeading: { flexDirection: 'row', gap: 8, alignItems: 'center', marginTop: 16, marginBottom: 8 },
   emotionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  emotionButton: { flexBasis: '15%', flexGrow: 1, minHeight: 52, borderRadius: 12, paddingVertical: 6, justifyContent: 'center', alignItems: 'center', borderWidth: 1 },
+  emotionButton: { flexBasis: '15%', flexGrow: 1, minHeight: 48, borderRadius: 12, paddingVertical: 5, justifyContent: 'center', alignItems: 'center', borderWidth: 1 },
   emotionButtonWide: { flexBasis: '30%' },
   emotionIcon: { marginBottom: 2 },
-  advancedToggle: { minHeight: 46, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 2, gap: 8, borderTopWidth: 1, marginTop: 12 },
+  advancedToggle: { minHeight: 46, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 2, gap: 8, borderTopWidth: StyleSheet.hairlineWidth, marginTop: 10 },
   offlineText: { fontSize: 12, lineHeight: 18 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14, marginBottom: 14 },
   disclaimer: { fontSize: 12, lineHeight: 19, marginTop: 6, marginBottom: 24 },

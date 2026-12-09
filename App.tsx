@@ -79,7 +79,7 @@ function MainApp() {
       >
         <Tab.Screen name="Home" component={HomeScreen} options={{ tabBarLabel: '일기', tabBarAccessibilityLabel: '일기' }} />
         <Tab.Screen name="History" component={HistoryScreen} options={{ tabBarLabel: '앨범', tabBarAccessibilityLabel: '앨범' }} />
-        <Tab.Screen name="Symbols" component={SymbolDictionaryScreen} options={{ tabBarLabel: '상징', tabBarAccessibilityLabel: '상징' }} />
+        <Tab.Screen name="Symbols" component={SymbolDictionaryScreen} options={{ tabBarLabel: '도감', tabBarAccessibilityLabel: '도감' }} />
         <Tab.Screen name="Stats" component={StatsScreen} options={{ tabBarLabel: '여정', tabBarAccessibilityLabel: '여정' }} />
         <Tab.Screen name="Settings" component={SettingsScreen} options={{ tabBarLabel: '설정', tabBarAccessibilityLabel: '설정' }} />
       </Tab.Navigator>
