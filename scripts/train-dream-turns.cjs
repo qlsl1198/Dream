@@ -5,11 +5,13 @@ const { turningPointFeatures, findTurningPoint } = require('../src/utils/dreamTu
 const training = require('./training/dream-turns.train.json');
 const evaluation = require('./training/dream-turns.eval.json');
 const holdout = require('./training/dream-turns.final.json');
+const audit = require('./training/dream-turns.audit.json');
+const freshHoldout = require('./training/dream-turns.reliability-final.json');
 
 const output = path.resolve(__dirname, '../src/data/dreamTurningPointModel.json');
 const seen = new Set();
-for (const [target, ...sentences] of [...training, ...evaluation, ...holdout]) {
-  assert(Number.isInteger(target) && target >= 0 && target < sentences.length);
+for (const [target, ...sentences] of [...training, ...evaluation, ...holdout, ...audit, ...freshHoldout]) {
+  assert(Number.isInteger(target) && target >= -1 && target < sentences.length);
   for (const sentence of sentences) {
     assert(!seen.has(sentence), 'Training and evaluation must have distinct sentences');
     seen.add(sentence);
@@ -42,8 +44,13 @@ function score(label, rows) {
 
 console.log(`Turning point: trained on ${training.length} synthetic narratives (${samples.length} sentences).`);
 const development = score('Development', evaluation);
-const independent = score('Final holdout', holdout);
+const independent = score('Prior holdout', holdout);
+const reliability = score('Complex / no-transition audit', audit);
+const frozen = score('Reliability holdout', freshHoldout);
+const unconfirmed = freshHoldout.filter(([target]) => target === -1);
+const abstentions = unconfirmed.filter(([, ...sentences]) => findTurningPoint(sentences, weights) === -1).length;
+console.log(`Reliability holdout no-transition abstentions: ${abstentions}/${unconfirmed.length}.`);
 const serialized = JSON.stringify(weights, null, 2) + '\n';
-assert(development.hits >= 13 && independent.hits > independent.baseline, 'Turning-point model must beat the middle-sentence baseline');
+assert(development.hits >= 13 && independent.hits >= 7 && reliability.hits >= 13 && frozen.hits >= 7 && abstentions >= 3, 'Turning-point model must retain its regression and abstention scores');
 if (process.argv.includes('--check')) assert.equal(fs.readFileSync(output, 'utf8'), serialized);
 else fs.writeFileSync(output, serialized);

@@ -8,7 +8,7 @@ const ts = require('typescript');
 
 const root = path.resolve(__dirname, '..');
 const args = new Set(process.argv.slice(2));
-const fixtureSet = args.has('--context') ? 'context' : args.has('--holdout') ? 'holdout' : '';
+const fixtureSet = args.has('--audit') ? 'audit' : args.has('--context') ? 'context' : args.has('--holdout') ? 'holdout' : '';
 const fixtures = require(`./evaluation/dream-interpretations${fixtureSet ? '.' + fixtureSet : ''}.json`);
 const base = process.env.DREAM_EVAL_BASE || '6c4c4a18a970a704ee21ab353dab2bbb237d8dcb';
 

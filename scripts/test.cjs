@@ -459,6 +459,59 @@ async function main() {
     'neutral', true
   );
   assert.doesNotMatch(safeStation.interpretation, /무엇을 피하려 했는지|피하려 한 순간/);
+  const { getDreamClauses } = load(root + '/src/services/DreamNarrative.ts');
+  const { hasEventPolarityConflict } = load(root + '/src/utils/dreamEventPolarity.ts');
+  assert.deepEqual(getDreamClauses('내용은 하나도 생각이 안 납니다.'), []);
+  assert.equal(getDreamClauses('역 앞에 갔어요 표를 한참 보고 있었어요 버스에 타지 않았어요').length, 3);
+  for (const [source, claim] of [
+    ['빨간 문은 열리지 않았다.', '빨간 문이 열렸다.'],
+    ['친구와 만나지 못했다.', '친구를 다시 만났다.'],
+    ['기차를 타고 싶어서 정류장에 섰다.', '기차를 탔다.'],
+    ['컵에 있던 물은 쏟아지지도 않았다.', '물이 쏟아졌다.'],
+    ['한 걸음 건너려고 했지만 그 자리에 있었다.', '강을 건넜다.'],
+    ['통화는 연결되지 않았다.', '통화가 연결됐다.'],
+    ['문이 열렸다.', '문이 열리지 않았다.'],
+  ]) assert.ok(hasEventPolarityConflict([source], claim), `${source} / ${claim}`);
+  assert.ok(!hasEventPolarityConflict(['첫 문은 열리지 않았다.', '두 번째 문은 열렸다.'], '두 번째 문은 열렸다.'));
+  const noOpening = '복도의 문이 열리지 않았다. 문 앞에서 허리에 있던 수첩을 꺼내 이름을 적었다.';
+  const noOpeningExcerpts = getDreamNarrative(noOpening);
+  const unreliable = {
+    primaryEvidence: 'A', secondaryEvidence: 'B',
+    interpretation: '복도의 문이 열렸다. 문 앞에서 수첩을 꺼내 이름을 적은 행동은 앞의 막힌 상황에서 이어지는 반응으로 볼 수 있어요.',
+    question: '복도의 문을 열었을 때 어떤 느낌이었나요?',
+  };
+  const reliable = readGuidedDreamAnalysis(JSON.stringify(unreliable), noOpeningExcerpts, '', noOpening);
+  assert.doesNotMatch(reliable.reading, /문이 열렸다/);
+  assert.equal(reliable.followUp, '');
+  const longSentence = '학교 뒤편 오래된 복도에서 천장과 밝은 문양을 한동안 본 다음 주머니 모서리를 만져 보며 일어났지만 '.repeat(3) +
+    '마지막에 문 손잡이를 돌려도 문이 열리지 않았다.';
+  const selected = getDreamNarrative(longSentence);
+  assert.ok(selected.some(line => line.text.includes('문이 열리지 않았다.')), 'retain the action at the end of an overlong clause');
+  assert.ok(selected.every(line => longSentence.includes(line.text)), 'no generated wording in excerpts');
+  const withReality = readGuidedDreamAnalysis(JSON.stringify({
+    ...unreliable, interpretation: reliable.reading + ' 이 장면은 현실 속 행동을 바꾸려는 욕구입니다.',
+  }), noOpeningExcerpts, '', noOpening);
+  assert.equal(withReality.reading, reliable.reading);
+  const quotedOrder = '책에서 ‘오늘 날씨를 써’라는 문장을 읽었다. 책을 덮고 창가로 걸어가 조약돌을 보았다.';
+  const quotedResult = readGuidedDreamAnalysis(JSON.stringify({
+    primaryEvidence: 'A', secondaryEvidence: 'B',
+    interpretation: '책을 덮고 창가로 걸어가는 사이에 시선이 글에서 조약돌로 옮겨 갔어요. 책의 명령을 따르는 과정에서 새로운 것을 보았어요.',
+    question: '책의 명령을 따르는 동안 창가는 어떤 느낌이었나요?',
+  }), getDreamNarrative(quotedOrder), '', quotedOrder);
+  assert.doesNotMatch(quotedResult.reading, /명령을 따르는/);
+  assert.equal(quotedResult.followUp, '');
+  const longerDiary = [
+    '마을 입구에 서 있었다.',
+    '좁은 길가에 붉은 화분이 놓여 있었다.',
+    '문 앞에서 가만히 기다렸다.',
+    '그런데 발걸음이 가까워지자 내 앞으로 나온 사람에게 바로 상자를 건네기로 했다.',
+    '옆에는 지붕과 담장이 보였다.',
+    '마지막에는 창가에 선 채 저녁빛을 보았다.',
+  ];
+  const longExcerpts = getDreamNarrative(longerDiary.join(' '));
+  assert.ok(longExcerpts.some(line => line.text.includes('상자를 건네기로 했다') && line.turningPoint));
+  assert.ok(longExcerpts.some(line => line.text === longerDiary[2]), 'retain context before the main transition');
+  assert.equal(longExcerpts.at(-1).text, longerDiary.at(-1));
   console.log('PASS: learned turning point, source-bound native analysis and ungrounded-response fallback');
   assert.ok(!fs.readFileSync(root + '/src/services/LocalAIService.ts', 'utf8').includes('fetch('));
   console.log('PASS: backup validation, HTML escaping, concurrent saves, corruption preservation, local date, AI parsing and offline fallback');

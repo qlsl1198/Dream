@@ -192,7 +192,7 @@ export class AIDreamInterpreter {
 
     try {
       const raw = await LocalAIService.analyzeDream(INSTRUCTIONS, createPrompt(dream, emotion, reflection, history));
-      const analysis = readGuidedDreamAnalysis(raw, excerpts, Object.hasOwn(EMOTION_KO, emotion) ? EMOTION_KO[emotion] : '');
+      const analysis = readGuidedDreamAnalysis(raw, excerpts, Object.hasOwn(EMOTION_KO, emotion) ? EMOTION_KO[emotion] : '', dream);
       if (!analysis) return fallback;
 
       const recurring = recurringParagraph(history);
