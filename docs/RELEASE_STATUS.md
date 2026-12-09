@@ -1,5 +1,13 @@
 # iOS 배포 상태
 
+## 1.2.4 (29) TestFlight 내부 배포 및 App Store 심사 제출
+
+- 2026-12-09, `feat/contextual-dream-analysis` (`e5126bc`)와 이를 기반으로 한 `fix/dream-analysis-grounding` (`7eda3ce`)을 순서대로 원격 `main`에 병합했다. [빌드 소스](https://github.com/qlsl1198/Dream/commit/7eda3ced195f79f0dd5ecf1b50cb9d1781a12cf0).
+- Node.js 22.23.3에서 `npm run typecheck`, `npm test`, 병합 범위의 `git diff --check`가 통과했다. 서명된 IPA의 압축 무결성, 코드 서명, 번들 ID, 버전, 비면제 암호화 미사용을 확인했다. iPhone 실기기 설치 및 실행은 검증 범위에 포함되지 않았다.
+- [EAS iOS production 빌드](https://expo.dev/accounts/qlsl1198/projects/DreamInterpreterApp/builds/e48d85a2-7739-4cdd-8300-df29ad528709)에서 1.2.4 (29)를 생성했다. Expo 전송에서 인증 오류가 발생해 동일한 IPA를 Apple Build Uploads API로 전송했다.
+- 2026-12-09 11:54 KST에 Apple 빌드 처리 상태 `VALID`와 TestFlight 내부 상태 `IN_BETA_TESTING`을 확인했다. 기존 Team (Expo) 내부 그룹에서 테스트할 수 있다. [TestFlight 빌드 상세](https://appstoreconnect.apple.com/teams/9971145e-f3dc-41f3-bf29-f35c9129157c/apps/6825689455/testflight/ios/c0d77fde-ed98-4f8f-a04a-8f108acfc8db).
+- 2026-12-09 11:55 KST에 동일한 빌드로 App Store 심사를 제출했다. Apple 상태는 `WAITING_FOR_REVIEW`다. 기존 승인 후 자동 출시 설정을 적용했다. [App Store 심사 상세](https://appstoreconnect.apple.com/apps/6825689455/distribution/reviewsubmissions/details/90e0cfdd-9100-405b-b2a3-3f1ee4c71e17).
+
 ## TestFlight 1.2.4(26) 꿈 해석 개선
 
 - 2026-12-08, 꿈 해석 개인화, 사전 학습, 데이터 확장, 장면 오분류 보완, 원문 근거 해석 브랜치를 차례대로 병합했다. 빌드 소스는 원격 main의 `2a85d0a`다.
