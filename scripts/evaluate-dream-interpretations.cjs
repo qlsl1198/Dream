@@ -8,10 +8,9 @@ const ts = require('typescript');
 
 const root = path.resolve(__dirname, '..');
 const args = new Set(process.argv.slice(2));
-const fixtures = args.has('--holdout')
-  ? require('./evaluation/dream-interpretations.holdout.json')
-  : require('./evaluation/dream-interpretations.json');
-const base = '7e11e601090774ffa006ea58f6a02915e579fa80';
+const fixtureSet = args.has('--context') ? 'context' : args.has('--holdout') ? 'holdout' : '';
+const fixtures = require(`./evaluation/dream-interpretations${fixtureSet ? '.' + fixtureSet : ''}.json`);
+const base = process.env.DREAM_EVAL_BASE || '6c4c4a18a970a704ee21ab353dab2bbb237d8dcb';
 
 function loadInterpreter(read, native) {
   const cache = new Map();
@@ -55,7 +54,8 @@ async function evaluate() {
     const native = {
       status: async () => ({ available: true }),
       cancel() {},
-      generate: async (instructions, prompt) => bridgeCall(instructions, prompt),
+      generate: async (instructions, prompt) => bridgeCall(instructions, prompt, false),
+      analyze: async (instructions, prompt) => bridgeCall(instructions, prompt, true),
     };
     const interpreter = loadInterpreter(read, native);
     for (const fixture of fixtures) {
@@ -63,8 +63,8 @@ async function evaluate() {
       const offline = await interpreter.analyzeDream(text, emotion, true);
       let requestIndex = null;
       if (args.has('--live')) {
-        bridgeCall = (instructions, prompt) => {
-          requestIndex = requests.push({ instructions, prompt }) - 1;
+        bridgeCall = (instructions, prompt, guided) => {
+          requestIndex = requests.push({ instructions, prompt, guided }) - 1;
           return '';
         };
         await interpreter.analyzeDream(text, emotion);
@@ -83,11 +83,15 @@ async function evaluate() {
   let modelAnswers = [];
   try {
     if (moduleCache) {
-      const output = execFileSync('swift', [
-        '-module-cache-path', moduleCache, path.join(root, 'scripts/evaluation/RunDreamModel.swift'),
-      ], {
+      const executable = path.join(moduleCache, 'dream-model');
+      const env = { ...process.env, CLANG_MODULE_CACHE_PATH: moduleCache };
+      execFileSync('swiftc', [
+        '-module-cache-path', moduleCache, '-o', executable,
+        path.join(root, 'ios/DreamInterpreterApp/GuidedDreamAnalysis.swift'),
+        path.join(root, 'scripts/evaluation/RunDreamModel.swift'),
+      ], { env, cwd: root, timeout: 90_000 });
+      const output = execFileSync(executable, [], {
         cwd: root, input: JSON.stringify(requests), encoding: 'utf8', timeout: 300_000,
-        env: { ...process.env, CLANG_MODULE_CACHE_PATH: moduleCache },
       });
       modelAnswers = output.trim().split('\n').map(line => JSON.parse(line));
       assert.equal(modelAnswers.length, requests.length);

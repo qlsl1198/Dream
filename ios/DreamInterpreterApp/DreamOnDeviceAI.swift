@@ -29,6 +29,15 @@ final class DreamOnDeviceAI: NSObject {
 
   @objc(generate:prompt:resolver:rejecter:)
   func generate(_ instructions: String, prompt: String, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+    run(instructions, prompt: prompt, guided: false, resolver: resolve, rejecter: reject)
+  }
+
+  @objc(analyze:prompt:resolver:rejecter:)
+  func analyze(_ instructions: String, prompt: String, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+    run(instructions, prompt: prompt, guided: true, resolver: resolve, rejecter: reject)
+  }
+
+  private func run(_ instructions: String, prompt: String, guided: Bool, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
     guard #available(iOS 26.0, *), SystemLanguageModel.default.isAvailable else {
       reject("AI_UNAVAILABLE", "온디바이스 AI를 사용할 수 없습니다.", nil)
       return
@@ -40,10 +49,15 @@ final class DreamOnDeviceAI: NSObject {
     generation = Task { @MainActor in
       defer { self.generation = nil }
       do {
-        let session = LanguageModelSession(instructions: instructions)
-        let response = try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.6, maximumResponseTokens: 1000))
+        let output: String
+        if guided {
+          output = try await GuidedDreamAnalysis.generate(instructions: instructions, prompt: prompt)
+        } else {
+          let session = LanguageModelSession(instructions: instructions)
+          output = try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.6, maximumResponseTokens: 1000)).content
+        }
         try Task.checkCancellation()
-        resolve(response.content)
+        resolve(output)
       } catch {
         reject("AI_GENERATION_FAILED", "기기 내 AI 해석을 완료하지 못했습니다. 기본 해석을 제공합니다.", nil)
       }

@@ -18,10 +18,16 @@ const storage = {
 };
 const native = {
   async status() { return { available: true, message: 'ready' }; },
-  async generate(_instructions, prompt) {
+  async analyze(_instructions, prompt) {
     generationCalls++;
     lastPrompt = prompt;
-    return '선택: 1, 2';
+    const [primary, secondary] = JSON.parse(prompt).excerpts;
+    return JSON.stringify({
+      primaryEvidence: primary.id,
+      secondaryEvidence: secondary?.id ?? '',
+      interpretation: `${primary.text} 그 장면의 행동과 주변 상황을 함께 살펴볼 수 있어요.`,
+      question: '꿈에서 이때의 느낌은 어땠나요?',
+    });
   },
   cancel() {},
 };
@@ -352,8 +358,8 @@ async function main() {
 
   native.status = async () => ({ available: true, message: 'ready' });
   assert.equal((await dreamInterpreter.analyzeDream(current.content, current.emotion, false, current.id)).source, 'ai');
-  assert.match(lastPrompt, /바다: 이전 기록 1개, 같은 감정 1개/);
-  assert.match(lastPrompt, /기존 해석은 도움이 적었어요/);
+  assert.match(lastPrompt, /바다 1건/);
+  assert.match(lastPrompt, /장면이 바뀌는 지점을 구체적으로/);
   assert.ok(!lastPrompt.includes('숨은 장면'), 'AI prompt receives only aggregate history');
 
   await rate(past.id, true);
@@ -380,10 +386,10 @@ async function main() {
     /직전과 직후/, 'legacy ratings use the last vote per recorded dream');
   values.set('dream_feedback', '{}');
   assert.match((await dreamInterpreter.analyzeDream(current.content, 'fear', true, current.id)).interpretation, /최근 기록 1개/);
-  const generate = native.generate;
-  native.generate = async () => '형식을 벗어난 답변';
+  const analyze = native.analyze;
+  native.analyze = async () => '형식을 벗어난 답변';
   assert.equal((await dreamInterpreter.analyzeDream(current.content, 'fear')).source, 'offline');
-  native.generate = generate;
+  native.analyze = analyze;
   console.log('PASS: personalized history, revised ratings, local prompt boundaries and malformed model response');
   values.delete('dream_records');
   values.delete('dream_feedback');
@@ -393,7 +399,7 @@ async function main() {
   const noClue = await dreamInterpreter.analyzeDream('아침', '', true);
   assert.match(noClue.interpretation, /뚜렷한 상징 단서가 적어요/);
   assert.equal((await dreamInterpreter.analyzeDream(firstDream)).source, 'ai');
-  assert.match(lastPrompt, /관점 목록:[\s\S]*숨겨진 물건이나 장소를 발견하는 장면/);
+  assert.match(lastPrompt, /통로가 나타났어요/);
   const beforeSparse = generationCalls;
   for (const vague of ['아침', '꿈 내용이 잘 기억이 안 나요.']) {
     assert.equal((await dreamInterpreter.analyzeDream(vague)).source, 'offline');
@@ -403,36 +409,57 @@ async function main() {
   assert.doesNotMatch(negation.interpretation, /무엇을 피하려 했는지/, 'a simple negation fixture should not suggest a chase');
   console.log('PASS: bundled scene model guides a first interpretation and abstains with little evidence');
   const { getDreamNarrative } = load(root + '/src/services/DreamNarrative.ts');
-  const { readDreamReflectionSelection } = load(root + '/src/services/DreamReflectionOptions.ts');
+  const { readGuidedDreamAnalysis } = load(root + '/src/services/GuidedDreamReading.ts');
   const story = '바닷가를 걸었다. 그런데 난간을 붙잡고 올라갔다. 뒤쪽으로 물이 빠져나갔다.';
   const excerpts = getDreamNarrative(story);
   assert.deepEqual(excerpts.map(line => line.id), ['A', 'B', 'C']);
   assert.ok(excerpts.every(({ text }) => story.includes(text)));
+  assert.equal(excerpts.find(entry => entry.turningPoint).id, 'B');
   assert.deepEqual(getDreamNarrative('꿈 내용이 잘 기억이 안 나요.'), []);
-  const choices = Array.from({ length: 3 }, (_, index) => ({
-    heading: `관점 ${index + 1}`,
-    question: `장면 ${index + 1}에서 무엇이 달랐나요?`,
-  }));
-  assert.deepEqual(readDreamReflectionSelection('선택: 2, 1', choices), [1, 0]);
-  assert.deepEqual(readDreamReflectionSelection('1번', choices), [0]);
-  assert.deepEqual(readDreamReflectionSelection('선택: 2, 2', choices), [1]);
-  assert.deepEqual(readDreamReflectionSelection('선택: 2, 4', choices), []);
-  assert.deepEqual(readDreamReflectionSelection('2. 관점 2 · 장면 2에서 무엇이 달랐나요.', choices), [1]);
-  assert.deepEqual(readDreamReflectionSelection('2번, 장면 2에서 무엇이 달랐나요?', choices), [1]);
-  assert.deepEqual(readDreamReflectionSelection('2번, 원문에 없는 행동을 지어냄', choices), []);
-  assert.deepEqual(readDreamReflectionSelection('선택: 1\n원문에 없는 행동을 지어냄', choices), []);
-  const firstOption = await dreamInterpreter.analyzeDream(story, 'fear', true);
-  native.generate = async () => '선택: 2, 1';
-  const ranked = await dreamInterpreter.analyzeDream(story, 'fear');
-  native.generate = generate;
-  assert.equal(ranked.source, 'ai');
-  assert.notEqual(ranked.summary, firstOption.summary, 'AI selection changes the displayed perspective');
-  assert.ok(excerpts.every(({ text }) => ranked.interpretation.includes(`「${text}」`)));
+  const answer = {
+    primaryEvidence: 'B', secondaryEvidence: 'A',
+    interpretation: '난간을 붙잡고 올라가는 행동은 바닷가를 걷던 장면에서 몸을 지탱하는 행동으로의 전환으로 볼 수 있어요.',
+    question: '난간을 붙잡았을 때 어떤 느낌이 더 뚜렷했나요?',
+  };
+  assert.ok(readGuidedDreamAnalysis(JSON.stringify(answer), excerpts));
+  const corrected = readGuidedDreamAnalysis(JSON.stringify({
+    ...answer, interpretation: answer.interpretation + ' 현실의 불안에서 벗어나려는 욕구가 드러나요.',
+  }), excerpts);
+  assert.equal(corrected.reading, answer.interpretation);
+  const guessedEmotion = readGuidedDreamAnalysis(JSON.stringify({
+    ...answer, interpretation: answer.interpretation + ' 이 행동으로 실망감이 커졌어요.',
+  }), excerpts, '기쁨');
+  assert.equal(guessedEmotion.reading, answer.interpretation);
+  const guessedOutcome = readGuidedDreamAnalysis(JSON.stringify({
+    ...answer, interpretation: answer.interpretation + ' 이 행동을 기록하려는 노력이 실패했음을 보여줍니다.',
+  }), excerpts);
+  assert.equal(guessedOutcome.reading, answer.interpretation);
+  const withMoreEvidence = readGuidedDreamAnalysis(JSON.stringify({
+    ...answer, interpretation: answer.interpretation + ' 뒤쪽으로 물이 빠져나갔다는 부분이 이어져요.',
+  }), excerpts);
+  assert.deepEqual(withMoreEvidence.evidence.map(item => item.id), ['A', 'B', 'C']);
+  assert.equal(readGuidedDreamAnalysis(JSON.stringify({ ...answer, primaryEvidence: 'Z' }), excerpts), null);
+  assert.equal(readGuidedDreamAnalysis(JSON.stringify({ ...answer, question: '이 결과는 심각한 질환으로 진단됩니다.' }), excerpts).followUp, '');
+  assert.equal(readGuidedDreamAnalysis(JSON.stringify({
+    ...answer, interpretation: '별나라로 향하는 보라색 비행선은 기적의 도착을 확신하게 하는 상상입니다.',
+  }), excerpts), null);
+  native.analyze = async () => JSON.stringify(answer);
+  const resultWithAnalysis = await dreamInterpreter.analyzeDream(story, 'fear');
+  native.analyze = analyze;
+  assert.equal(resultWithAnalysis.source, 'ai');
+  assert.match(resultWithAnalysis.interpretation, /몸을 지탱하는 행동으로의 전환/);
+  assert.match(resultWithAnalysis.interpretation, /기록에 이어진 마지막 장면/);
+  assert.ok(resultWithAnalysis.interpretation.includes(`「${excerpts[2].text}」`), 'keep the ending visible even when not cited');
   const missedMeeting = await dreamInterpreter.analyzeDream(
     '건널목 저쪽에 학교 친구와 닮은 사람이 보였다. 차량이 지나간 뒤 다시 바라보니 그 사람은 보이지 않았다.', '', true
   );
   assert.doesNotMatch(missedMeeting.summary, /다시 만나거나 가까워지는/);
-  console.log('PASS: chronological evidence, bounded model selection and rejection of generated prose');
+  const safeStation = await dreamInterpreter.analyzeDream(
+    '플랫폼에 도착하자 안내 방송에서 내 표와 다른 역을 불렀다. 문이 열려 있었지만 다른 계단으로 가고 싶었다. 나는 배낭을 내려놓고 햇빛이 드는 쪽에 앉았다.',
+    'neutral', true
+  );
+  assert.doesNotMatch(safeStation.interpretation, /무엇을 피하려 했는지|피하려 한 순간/);
+  console.log('PASS: learned turning point, source-bound native analysis and ungrounded-response fallback');
   assert.ok(!fs.readFileSync(root + '/src/services/LocalAIService.ts', 'utf8').includes('fetch('));
   console.log('PASS: backup validation, HTML escaping, concurrent saves, corruption preservation, local date, AI parsing and offline fallback');
 }

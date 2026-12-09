@@ -58,22 +58,3 @@ export function buildDreamReflectionOptions(
   });
   return weighted.sort((a, b) => b.priority - a.priority).map(({ option }) => option);
 }
-
-export function readDreamReflectionSelection(raw: string, options: ReflectionOption[]): number[] {
-  const response = raw.trim();
-  const selection = response.match(/^(?:선택\s*[:：]\s*)?([1-9])(?:번)?(?:\s*[,，/·]\s*([1-9])(?:번)?)?\s*[.。]?$/u);
-  if (selection) {
-    const indices = [...new Set(selection.slice(1).filter(Boolean).map(id => Number(id) - 1))];
-    return indices.every(index => index < options.length) ? indices : [];
-  }
-
-  // The system model sometimes echoes the chosen catalog entry. Accept only exact copies.
-  const echo = response.match(/^([1-9])(?:[.)]|번)[,.:]?\s+([^\n]+)$/u);
-  if (!echo) return [];
-  const index = Number(echo[1]) - 1;
-  const option = options[index];
-  if (!option) return [];
-  const normalize = (text: string) => text.replace(/[.?。？]$/u, '');
-  const expected = [option.heading, option.question, `${option.heading} · ${option.question}`];
-  return expected.some(text => normalize(text) === normalize(echo[2])) ? [index] : [];
-}

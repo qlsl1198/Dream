@@ -51,7 +51,7 @@ export default function DreamDetailModal({ dream: initial, visible, onClose, onC
   if (!dream) return null;
 
   const analyzeSavedDream = async () => {
-    if (analysisLock.current) return;
+    if (analysisLock.current || saveLock.current || editing) return;
     if (dream.content.trim().length < APP_CONFIG.minDreamLength) {
       Alert.alert('꿈 내용이 짧아요', `해석하려면 ${APP_CONFIG.minDreamLength}자 이상의 기록이 필요해요.`);
       return;
@@ -237,9 +237,10 @@ export default function DreamDetailModal({ dream: initial, visible, onClose, onC
               </TouchableOpacity>
             )}
           </View>
-          {dream.interpretationStale && !editing && <TouchableOpacity accessibilityRole="button"
-            disabled={analyzing} onPress={analyzeSavedDream} style={{ minHeight: 48, justifyContent: 'center' }}>
-            <Text style={{ color: colors.accent }}>{analyzing ? '다시 해석 중…' : '수정한 꿈 다시 해석하기'}</Text>
+          {!!dream.interpretation && !editing && <TouchableOpacity accessibilityRole="button"
+            accessibilityState={{ busy: analyzing, disabled: analyzing || saving }}
+            disabled={analyzing || saving} onPress={analyzeSavedDream} style={{ minHeight: 48, justifyContent: 'center' }}>
+            <Text style={{ color: colors.accent }}>{analyzing ? '다시 분석 중…' : '이 꿈 다시 분석하기'}</Text>
           </TouchableOpacity>}
 
           {dream.recommendations && dream.recommendations.length > 0 && (

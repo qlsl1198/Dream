@@ -6,6 +6,7 @@ export type AIStatus = { available: boolean; message: string };
 interface OnDeviceBridge {
   status(): Promise<AIStatus>;
   generate(instructions: string, prompt: string): Promise<string>;
+  analyze?(instructions: string, prompt: string): Promise<string>;
   cancel(): void;
 }
 
@@ -27,12 +28,22 @@ export class LocalAIService {
     if (!bridge || !(await this.isAvailable())) throw new Error('AI_UNAVAILABLE');
     const instructions = messages.filter(m => m.role === 'system').map(m => m.content).join('\n');
     const prompt = messages.filter(m => m.role !== 'system').map(m => m.content).join('\n');
+    return this.withTimeout(() => bridge.generate(instructions, prompt.slice(0, 6000)), () => bridge.cancel());
+  }
+
+  static async analyzeDream(instructions: string, prompt: string): Promise<string> {
+    if (!bridge?.analyze || !(await this.isAvailable())) throw new Error('AI_UNAVAILABLE');
+    const analyze = bridge.analyze.bind(bridge);
+    return this.withTimeout(() => analyze(instructions, prompt), () => bridge.cancel());
+  }
+
+  private static async withTimeout(generate: () => Promise<string>, cancel: () => void): Promise<string> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       return await Promise.race([
-        bridge.generate(instructions, prompt.slice(0, 6000)),
+        generate(),
         new Promise<never>((_, reject) => {
-          timer = setTimeout(() => { bridge.cancel(); reject(new Error('AI_TIMEOUT')); }, 60_000);
+          timer = setTimeout(() => { cancel(); reject(new Error('AI_TIMEOUT')); }, 60_000);
         }),
       ]);
     } finally { if (timer) clearTimeout(timer); }
