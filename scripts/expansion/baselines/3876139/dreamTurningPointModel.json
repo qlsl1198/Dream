@@ -1,0 +1,20 @@
+{
+  "nonEvent": -0.583,
+  "unrealized": -0.97864,
+  "projected": -0.38524,
+  "blockedAction": 0.74804,
+  "revealedArtifact": 0.44287,
+  "responseAfterChange": 0.47014,
+  "deliberateAction": 0.42933,
+  "transition": 0.38261,
+  "choice": 1.15199,
+  "revealed": 1.01889,
+  "outcome": -0.04022,
+  "blocked": 0.00548,
+  "resolution": 0.57971,
+  "response": 0.93834,
+  "emotion": 0.18051,
+  "still": -0.99284,
+  "setting": -2.52143,
+  "length": 0.99231
+}

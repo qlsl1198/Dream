@@ -9,6 +9,12 @@ const challenge = require('./training/dream-scenes.challenge.json');
 const holdout = require('./training/dream-scenes.holdout.json');
 const expansionHoldout = require('./training/dream-scenes.expansion-holdout.json');
 const curationHoldout = require('./training/dream-scenes.curation-holdout.json');
+const expansionMid = fs.existsSync(path.join(__dirname, 'training/dream-scenes.expansion-mid.json'))
+  ? require('./training/dream-scenes.expansion-mid.json')
+  : null;
+const expansionFinal = process.env.DREAM_EVAL_EXPANSION_FINAL === '1' && fs.existsSync(path.join(__dirname, 'training/dream-scenes.expansion-final.json'))
+  ? require('./training/dream-scenes.expansion-final.json')
+  : null;
 
 const MAX_FEATURES_PER_LABEL = 240;
 const SMOOTHING = 0.5;
@@ -56,7 +62,7 @@ function countExamples(label) {
   return { counts, mass };
 }
 
-for (const set of [training, variants, regression, challenge, holdout, expansionHoldout, curationHoldout]) assert.deepEqual(Object.keys(set), SCENE_LABELS);
+for (const set of [training, variants, regression, challenge, holdout, expansionHoldout, curationHoldout, ...(expansionMid ? [expansionMid] : []), ...(expansionFinal ? [expansionFinal] : [])]) assert.deepEqual(Object.keys(set), SCENE_LABELS);
 const countsByLabel = SCENE_LABELS.map(countExamples);
 const totalMass = countsByLabel.reduce((sum, item) => sum + item.mass, 0);
 
@@ -76,7 +82,7 @@ const model = { version: 1, weights };
 const serialized = JSON.stringify(model, null, 2) + '\n';
 
 const evaluatedOn = new Set();
-for (const set of [regression, challenge, holdout, expansionHoldout, curationHoldout]) {
+for (const set of [regression, challenge, holdout, expansionHoldout, curationHoldout, ...(expansionMid ? [expansionMid] : []), ...(expansionFinal ? [expansionFinal] : [])]) {
   for (const example of Object.values(set).flat()) {
     const normalized = example.normalize('NFC').trim();
     assert(normalized && !trainedOn.has(normalized) && !evaluatedOn.has(normalized),
@@ -118,6 +124,8 @@ const challengeResult = evaluate('Challenge set', challenge, model);
 const holdoutResult = evaluate('Holdout set', holdout, model);
 evaluate('Data expansion holdout set', expansionHoldout, model);
 evaluate('Local curation holdout set', curationHoldout, model);
+if (expansionMid) evaluate('Expansion mid holdout set', expansionMid, model);
+if (expansionFinal) evaluate('Expansion final holdout set', expansionFinal, model);
 const baselineIndex = process.argv.indexOf('--baseline');
 if (baselineIndex !== -1) {
   assert(process.argv[baselineIndex + 1], 'Pass a model JSON path after --baseline');
@@ -127,6 +135,8 @@ if (baselineIndex !== -1) {
   evaluate('Baseline holdout set', holdout, baseline);
   evaluate('Baseline data expansion holdout set', expansionHoldout, baseline);
   evaluate('Baseline local curation holdout set', curationHoldout, baseline);
+  if (expansionMid) evaluate('Baseline expansion mid holdout set', expansionMid, baseline);
+  if (expansionFinal) evaluate('Baseline expansion final holdout set', expansionFinal, baseline);
 }
 
 assert(regressionResult.correct >= 35 && regressionResult.wrongLabels <= 3, 'Keep the original regression score and limit incorrect cues.');

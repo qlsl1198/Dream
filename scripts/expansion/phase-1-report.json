@@ -1,0 +1,28 @@
+{
+  "phase": 1,
+  "sceneQuota": {
+    "escape": 50,
+    "blocked": 49,
+    "reunion": 49,
+    "farewell": 49,
+    "discovery": 49,
+    "agency": 77,
+    "neutral": 77
+  },
+  "sceneAdded": {
+    "escape": 50,
+    "blocked": 49,
+    "reunion": 49,
+    "farewell": 49,
+    "discovery": 49,
+    "agency": 77,
+    "neutral": 77
+  },
+  "turnsAdded": 175,
+  "noTurn": 54,
+  "totals": {
+    "scenes": 703,
+    "turns": 348,
+    "noTurnAll": 98
+  }
+}
