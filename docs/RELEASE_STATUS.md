@@ -1,5 +1,13 @@
 # iOS 배포 상태
 
+## 1.2.5 (31) 꿈 분석 모델 TestFlight 내부 배포 및 App Store 심사 제출
+
+- `fix/dream-training-quality` (`4529d31`), `fix/dream-training-local-curation` (`3876139`), `fix/dream-training-scale-curation` (`a7f662e`) 순서로 원격 `main`에 병합했다. 장면 1,500건과 전환점 일기 700편 원본은 `feat/dream-training-scale-up`의 `1546d07`에 보존했다.
+- App Store에서 1.2.4가 배포 중이라 1.2.5로 올렸다. 첫 빌드 30은 앱 내부의 표시 버전이 일치하지 않아 취소했다. 표시 버전을 동기화한 `c808737`에서 Node.js 22 타입 검사, 자동 테스트, 병합 범위의 `git diff --check`를 통과했다.
+- [EAS production 빌드](https://expo.dev/accounts/qlsl1198/projects/DreamInterpreterApp/builds/cb3a8fea-bb6e-4e46-8cf4-11bd93338e6a)의 IPA 무결성, 코드 서명, 1.2.5 (31), 번들 ID, 비면제 암호화 미사용을 확인했다. Apple이 빌드 처리 상태 `VALID`와 내부 TestFlight 상태 `IN_BETA_TESTING`을 반환했다. 기존 내부 그룹 `Team (Expo)`에서 설치할 수 있다. [TestFlight 빌드 상세](https://appstoreconnect.apple.com/teams/9971145e-f3dc-41f3-bf29-f35c9129157c/apps/6825689455/testflight/ios/0962655f-9063-4e3e-98ce-bdb130011cbf).
+- 2026-12-10 17:37 KST에 같은 빌드로 심사를 제출했다. Apple 확인 상태는 `WAITING_FOR_REVIEW`이다. 한국어 업데이트 설명, 기존 스크린샷과 심사 연락처, 승인 후 자동 출시 설정을 확인했다. [App Store 심사 상세](https://appstoreconnect.apple.com/apps/6825689455/distribution/reviewsubmissions/details/c84bbf6d-f003-43ee-9a06-5671a1ea6a70).
+- 이번 검증은 자동 테스트, 서명 빌드 및 Apple 처리·제출 상태를 포함한다. iPhone 실기기에서 설치와 앱 실행은 확인하지 않았다.
+
 ## 1.2.4 (29) TestFlight 내부 배포 및 App Store 심사 제출
 
 - 2026-12-09, `feat/contextual-dream-analysis` (`e5126bc`)와 이를 기반으로 한 `fix/dream-analysis-grounding` (`7eda3ce`)을 순서대로 원격 `main`에 병합했다. [빌드 소스](https://github.com/qlsl1198/Dream/commit/7eda3ced195f79f0dd5ecf1b50cb9d1781a12cf0).
