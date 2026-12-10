@@ -10,10 +10,11 @@ const freshHoldout = require('./training/dream-turns.reliability-final.json');
 const expansionHoldout = require('./training/dream-turns.expansion-holdout.json');
 const curationHoldout = require('./training/dream-turns.curation-holdout.json');
 const curationFinal = require('./training/dream-turns.curation-final.json');
+const scaleCurationHoldout = require('./training/dream-turns.scale-curation-holdout.json');
 
 const output = path.resolve(__dirname, '../src/data/dreamTurningPointModel.json');
 const seen = new Set();
-for (const [target, ...sentences] of [...training, ...evaluation, ...holdout, ...audit, ...freshHoldout, ...expansionHoldout, ...curationHoldout, ...curationFinal]) {
+for (const [target, ...sentences] of [...training, ...evaluation, ...holdout, ...audit, ...freshHoldout, ...expansionHoldout, ...curationHoldout, ...curationFinal, ...scaleCurationHoldout]) {
   assert(Number.isInteger(target) && target >= -1 && target < sentences.length);
   for (const sentence of sentences) {
     const normalized = sentence.normalize('NFC').trim();
@@ -64,6 +65,7 @@ function scoreWithAbstentions(label, rows, candidate) {
 scoreWithAbstentions('Data expansion holdout', expansionHoldout, weights);
 scoreWithAbstentions('Local curation diagnostic', curationHoldout, weights);
 scoreWithAbstentions('Local curation final holdout', curationFinal, weights);
+scoreWithAbstentions('Scale curation holdout', scaleCurationHoldout, weights);
 
 const baselineIndex = process.argv.indexOf('--baseline');
 if (baselineIndex !== -1) {
@@ -76,6 +78,7 @@ if (baselineIndex !== -1) {
   scoreWithAbstentions('Baseline data expansion holdout', expansionHoldout, baseline);
   scoreWithAbstentions('Baseline local curation diagnostic', curationHoldout, baseline);
   scoreWithAbstentions('Baseline local curation final holdout', curationFinal, baseline);
+  scoreWithAbstentions('Baseline scale curation holdout', scaleCurationHoldout, baseline);
 }
 const serialized = JSON.stringify(weights, null, 2) + '\n';
 assert(development.hits >= 13 && independent.hits >= 7 && reliability.hits >= 13 && frozen.hits >= 7 && abstentions >= 3, 'Turning-point model must retain its regression and abstention scores');
