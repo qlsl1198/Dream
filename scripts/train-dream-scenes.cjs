@@ -9,6 +9,8 @@ const challenge = require('./training/dream-scenes.challenge.json');
 const holdout = require('./training/dream-scenes.holdout.json');
 const expansionHoldout = require('./training/dream-scenes.expansion-holdout.json');
 const curationHoldout = require('./training/dream-scenes.curation-holdout.json');
+const scaleCurationHoldout = require('./training/dream-scenes.scale-curation-holdout.json');
+const scaleMixedHoldout = require('./training/dream-scenes.scale-mixed-holdout.json');
 
 const MAX_FEATURES_PER_LABEL = 240;
 const SMOOTHING = 0.5;
@@ -56,7 +58,7 @@ function countExamples(label) {
   return { counts, mass };
 }
 
-for (const set of [training, variants, regression, challenge, holdout, expansionHoldout, curationHoldout]) assert.deepEqual(Object.keys(set), SCENE_LABELS);
+for (const set of [training, variants, regression, challenge, holdout, expansionHoldout, curationHoldout, scaleCurationHoldout, scaleMixedHoldout]) assert.deepEqual(Object.keys(set), SCENE_LABELS);
 const countsByLabel = SCENE_LABELS.map(countExamples);
 const totalMass = countsByLabel.reduce((sum, item) => sum + item.mass, 0);
 
@@ -76,7 +78,7 @@ const model = { version: 1, weights };
 const serialized = JSON.stringify(model, null, 2) + '\n';
 
 const evaluatedOn = new Set();
-for (const set of [regression, challenge, holdout, expansionHoldout, curationHoldout]) {
+for (const set of [regression, challenge, holdout, expansionHoldout, curationHoldout, scaleCurationHoldout, scaleMixedHoldout]) {
   for (const example of Object.values(set).flat()) {
     const normalized = example.normalize('NFC').trim();
     assert(normalized && !trainedOn.has(normalized) && !evaluatedOn.has(normalized),
@@ -118,6 +120,8 @@ const challengeResult = evaluate('Challenge set', challenge, model);
 const holdoutResult = evaluate('Holdout set', holdout, model);
 evaluate('Data expansion holdout set', expansionHoldout, model);
 evaluate('Local curation holdout set', curationHoldout, model);
+evaluate('Scale curation holdout set', scaleCurationHoldout, model);
+evaluate('Scale mixed holdout set', scaleMixedHoldout, model);
 const baselineIndex = process.argv.indexOf('--baseline');
 if (baselineIndex !== -1) {
   assert(process.argv[baselineIndex + 1], 'Pass a model JSON path after --baseline');
@@ -127,6 +131,8 @@ if (baselineIndex !== -1) {
   evaluate('Baseline holdout set', holdout, baseline);
   evaluate('Baseline data expansion holdout set', expansionHoldout, baseline);
   evaluate('Baseline local curation holdout set', curationHoldout, baseline);
+  evaluate('Baseline scale curation holdout set', scaleCurationHoldout, baseline);
+  evaluate('Baseline scale mixed holdout set', scaleMixedHoldout, baseline);
 }
 
 assert(regressionResult.correct >= 35 && regressionResult.wrongLabels <= 3, 'Keep the original regression score and limit incorrect cues.');

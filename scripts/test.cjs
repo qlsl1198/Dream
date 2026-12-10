@@ -420,6 +420,15 @@ async function main() {
   assert.ok(actualDiscovery);
   const discovery = await dreamInterpreter.analyzeDream(actualDiscovery.text, actualDiscovery.emotion, true);
   assert.match(discovery.summary, /숨겨진 물건이나 장소를 발견/, 'a revealed object still supports a discovery cue');
+  const blockedDoor = contextFixtures.find(entry => entry.id === 'station-fear');
+  assert.ok(blockedDoor);
+  const blocked = await dreamInterpreter.analyzeDream(blockedDoor.text, blockedDoor.emotion, true);
+  assert.equal(blocked.summary, '하려던 일이 막히는 장면', 'a locked door preserves the blocked scene');
+  const feelingShift = auditFixtures.find(entry => entry.id === 'feeling-shift');
+  assert.ok(feelingShift);
+  const emotional = await dreamInterpreter.analyzeDream(feelingShift.text, feelingShift.emotion, true);
+  assert.equal(emotional.summary, '표시한 감정 · 기쁨', 'noticing a blank page alone does not imply a discovery');
+
   console.log('PASS: bundled scene model guides a first interpretation and abstains with little evidence');
   const { getDreamNarrative } = load(root + '/src/services/DreamNarrative.ts');
   const { readGuidedDreamAnalysis } = load(root + '/src/services/GuidedDreamReading.ts');
