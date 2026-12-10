@@ -407,6 +407,19 @@ async function main() {
   assert.equal(generationCalls, beforeSparse, 'a vague memory must not request generated interpretation');
   const negation = await dreamInterpreter.analyzeDream('쫓아오는 사람은 없었고 방에 앉아 있었다.');
   assert.doesNotMatch(negation.interpretation, /무엇을 피하려 했는지/, 'a simple negation fixture should not suggest a chase');
+  const contextFixtures = require('./evaluation/dream-interpretations.context.json');
+  const auditFixtures = require('./evaluation/dream-interpretations.audit.json');
+  const sceneAbstentions = ['station-relief', 'planned-versus-actual', 'question-within-dream'];
+  for (const id of sceneAbstentions) {
+    const fixture = [...contextFixtures, ...auditFixtures].find(entry => entry.id === id);
+    assert.ok(fixture, `Missing interpretation fixture: ${id}`);
+    const result = await dreamInterpreter.analyzeDream(fixture.text, fixture.emotion, true);
+    assert.doesNotMatch(result.summary, /헤어지거나 떠나는|숨겨진 물건이나 장소를 발견/, `Unsupported scene cue: ${id}`);
+  }
+  const actualDiscovery = contextFixtures.find(entry => entry.id === 'brighter-ending');
+  assert.ok(actualDiscovery);
+  const discovery = await dreamInterpreter.analyzeDream(actualDiscovery.text, actualDiscovery.emotion, true);
+  assert.match(discovery.summary, /숨겨진 물건이나 장소를 발견/, 'a revealed object still supports a discovery cue');
   console.log('PASS: bundled scene model guides a first interpretation and abstains with little evidence');
   const { getDreamNarrative } = load(root + '/src/services/DreamNarrative.ts');
   const { readGuidedDreamAnalysis } = load(root + '/src/services/GuidedDreamReading.ts');
