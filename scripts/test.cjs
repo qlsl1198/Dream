@@ -429,6 +429,12 @@ async function main() {
   assert.ok(excerpts.every(({ text }) => story.includes(text)));
   assert.equal(excerpts.find(entry => entry.turningPoint).id, 'B');
   assert.deepEqual(getDreamNarrative('꿈 내용이 잘 기억이 안 나요.'), []);
+  const imaginedOnly = getDreamNarrative('옷걸이에 회색 천이 보였다. 계단으로 뛰어가는 일을 상상했지만 같은 자리에서 가만히 있었다. 창 테두리가 검게 비쳤다.');
+  assert.ok(imaginedOnly.length >= 2, 'descriptive dreams still keep source excerpts');
+  assert.equal(imaginedOnly.some(entry => entry.turningPoint), false, 'imagined action alone must not become a turning point');
+  const discoveredLetter = getDreamNarrative('장식장 주변의 색이 옅었다. 판을 밀자 잊어버렸던 편지가 나왔다. 옆 천에는 둥근 무늬가 있었다.');
+  assert.equal(discoveredLetter.find(entry => entry.turningPoint)?.id, 'B', 'the recovered letter supports a real turning point');
+
   const answer = {
     primaryEvidence: 'B', secondaryEvidence: 'A',
     interpretation: '난간을 붙잡고 올라가는 행동은 바닷가를 걷던 장면에서 몸을 지탱하는 행동으로의 전환으로 볼 수 있어요.',

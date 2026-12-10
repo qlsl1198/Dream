@@ -8,14 +8,17 @@ const holdout = require('./training/dream-turns.final.json');
 const audit = require('./training/dream-turns.audit.json');
 const freshHoldout = require('./training/dream-turns.reliability-final.json');
 const expansionHoldout = require('./training/dream-turns.expansion-holdout.json');
+const curationHoldout = require('./training/dream-turns.curation-holdout.json');
+const curationFinal = require('./training/dream-turns.curation-final.json');
 
 const output = path.resolve(__dirname, '../src/data/dreamTurningPointModel.json');
 const seen = new Set();
-for (const [target, ...sentences] of [...training, ...evaluation, ...holdout, ...audit, ...freshHoldout, ...expansionHoldout]) {
+for (const [target, ...sentences] of [...training, ...evaluation, ...holdout, ...audit, ...freshHoldout, ...expansionHoldout, ...curationHoldout, ...curationFinal]) {
   assert(Number.isInteger(target) && target >= -1 && target < sentences.length);
   for (const sentence of sentences) {
-    assert(!seen.has(sentence), 'Training and evaluation must have distinct sentences');
-    seen.add(sentence);
+    const normalized = sentence.normalize('NFC').trim();
+    assert(normalized && !seen.has(normalized), 'Training and evaluation must have distinct, nonempty sentences');
+    seen.add(normalized);
   }
 }
 
@@ -52,13 +55,15 @@ const unconfirmed = freshHoldout.filter(([target]) => target === -1);
 const abstentions = unconfirmed.filter(([, ...sentences]) => findTurningPoint(sentences, weights) === -1).length;
 console.log(`Reliability holdout no-transition abstentions: ${abstentions}/${unconfirmed.length}.`);
 
-function scoreExpansion(label, candidate) {
-  score(label, expansionHoldout, candidate);
-  const withoutTransition = expansionHoldout.filter(([target]) => target === -1);
+function scoreWithAbstentions(label, rows, candidate) {
+  score(label, rows, candidate);
+  const withoutTransition = rows.filter(([target]) => target === -1);
   const abstained = withoutTransition.filter(([, ...sentences]) => findTurningPoint(sentences, candidate) === -1).length;
   console.log(`${label} no-transition abstentions: ${abstained}/${withoutTransition.length}.`);
 }
-scoreExpansion('Data expansion holdout', weights);
+scoreWithAbstentions('Data expansion holdout', expansionHoldout, weights);
+scoreWithAbstentions('Local curation diagnostic', curationHoldout, weights);
+scoreWithAbstentions('Local curation final holdout', curationFinal, weights);
 
 const baselineIndex = process.argv.indexOf('--baseline');
 if (baselineIndex !== -1) {
@@ -68,7 +73,9 @@ if (baselineIndex !== -1) {
   score('Baseline prior holdout', holdout, baseline);
   score('Baseline complex / no-transition audit', audit, baseline);
   score('Baseline reliability holdout', freshHoldout, baseline);
-  scoreExpansion('Baseline data expansion holdout', baseline);
+  scoreWithAbstentions('Baseline data expansion holdout', expansionHoldout, baseline);
+  scoreWithAbstentions('Baseline local curation diagnostic', curationHoldout, baseline);
+  scoreWithAbstentions('Baseline local curation final holdout', curationFinal, baseline);
 }
 const serialized = JSON.stringify(weights, null, 2) + '\n';
 assert(development.hits >= 13 && independent.hits >= 7 && reliability.hits >= 13 && frozen.hits >= 7 && abstentions >= 3, 'Turning-point model must retain its regression and abstention scores');
