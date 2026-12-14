@@ -38,8 +38,20 @@ import { APP_CONFIG, DREAM_TYPES, DreamTypeKey, EMOTIONS } from '../constants/Ap
 import { formatFullDate, localDateKey } from '../utils/dreamHelpers';
 
 
+const moodTint = {
+  dark: {
+    joy: '#FFD47C', sadness: '#97CAFF', fear: '#C1ACFF',
+    anger: '#FF9E91', surprise: '#F4AFD8', neutral: '#90DFCC',
+  },
+  light: {
+    joy: '#976516', sadness: '#336BA1', fear: '#66549E',
+    anger: '#AD4438', surprise: '#994D78', neutral: '#226F60',
+  },
+};
+
 export default function HomeScreen() {
-  const { colors } = useTheme();
+  const { colors, theme } = useTheme();
+  const [showPrivacy, setShowPrivacy] = useState(false);
   const focused = useIsFocused();
   const { width, fontScale } = useWindowDimensions();
   const stackedControls = width < 360 || fontScale > 1.25;
@@ -91,6 +103,13 @@ export default function HomeScreen() {
 
   const changeDraft = (value: string) => {
     setDreamContent(value);
+    if (value.trim() && savedId) {
+      setSavedId(null);
+      setShowPrivacy(false);
+      setAnalysisResult(null);
+      setResultScene(null);
+      setRatedDream(null);
+    }
   };
   const persistDraft = useCallback(() => {
     const serialized = encodeDraft({ content: dreamContent, emotion, dreamType, vividness, sleepQuality, tagsInput });
@@ -189,6 +208,7 @@ export default function HomeScreen() {
     setResultScene(result ? { content: record.content, symbols: result.matchedSymbols } : null);
     refreshDreams();
     setRatedDream(result ? { id: record.id, interpretedAt: record.interpretedAt } : null);
+    setShowPrivacy(!!result);
     setAnalysisResult(result ?? null);
     setSavedId(record.id);
     setDreamContent('');
@@ -260,23 +280,23 @@ export default function HomeScreen() {
       <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
         <View style={[dreamLayout.body, styles.page]}>
-          <View style={styles.topHeader}>
-            <View style={styles.wordmark}>
-              <Ionicons name="moon" size={17} color={colors.accent} aria-hidden />
-              <Text style={[styles.brand, { color: colors.text }]}>{APP_CONFIG.name}</Text>
-            </View>
-            {streak && streak.currentStreak > 0 ? (
-              <View style={[styles.streakBadge, { backgroundColor: colors.surface }]}>
-                <Ionicons name="flame-outline" size={15} color={colors.accent} aria-hidden />
-                <Text style={[styles.streakText, { color: colors.text }]}>연속 {streak.currentStreak}일</Text>
-              </View>
-            ) : (
-              <Text style={[styles.journalDate, { color: colors.textSecondary }]}>{formatFullDate(localDateKey(new Date()))}</Text>
-            )}
-          </View>
-
           {!morningMode && <DreamCompanion count={dreams?.length ?? null} starDates={starDates} targets={stars} onOpen={setOpenedDreamId}
-            busy={operation === 'interpret'} justSaved={savedId !== null} emotion={emotion} focused={focused && !openedDreamId} />}
+            busy={operation === 'interpret'} justSaved={savedId !== null} emotion={emotion} focused={focused && !openedDreamId}>
+            <View style={styles.topHeader}>
+              <View style={styles.wordmark}>
+                <Ionicons name="moon" size={17} color="#FFDB92" aria-hidden />
+                <Text style={[styles.brand, { color: '#FFF8EA' }]}>{APP_CONFIG.name}</Text>
+              </View>
+              {streak && streak.currentStreak > 0 ? (
+                <View style={[styles.streakBadge, { backgroundColor: '#0B122399' }]}>
+                  <Ionicons name="flame-outline" size={15} color="#FFDB92" aria-hidden />
+                  <Text style={[styles.streakText, { color: '#FFF8EA' }]}>연속 {streak.currentStreak}일</Text>
+                </View>
+              ) : (
+                <Text style={[styles.journalDate, { color: '#F3EBDC' }]}>{formatFullDate(localDateKey(new Date()))}</Text>
+              )}
+            </View>
+          </DreamCompanion>}
 
           <View style={styles.editorHeader}>
             <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>{morningMode ? '기억나는 한 조각' : '오늘의 꿈'}</Text>
@@ -337,15 +357,12 @@ export default function HomeScreen() {
                 style={[
                   styles.emotionButton,
                   stackedControls && styles.emotionButtonWide,
-                  {
-                    backgroundColor: emotion === item.key ? colors.accent : colors.surface,
-                    borderColor: emotion === item.key ? colors.accent : colors.border,
-                  },
+                  emotion === item.key && { backgroundColor: colors.accent },
                 ]}
                 disabled={isAnalyzing || !draftReady}
                 onPress={() => setEmotion(emotion === item.key ? '' : item.key)}
               >
-                <View style={styles.emotionIcon}><EmotionIcon emotion={item.key} size={22} color={emotion === item.key ? colors.onAccent : colors.accent} /></View>
+                <View style={styles.emotionIcon}><EmotionIcon emotion={item.key} size={29} color={emotion === item.key ? colors.onAccent : moodTint[theme][item.key]} /></View>
                 <Text style={{ color: emotion === item.key ? colors.onAccent : colors.text, fontSize: 12, fontWeight: '600' }}>
                   {item.label}
                 </Text>
@@ -481,11 +498,14 @@ export default function HomeScreen() {
           )}
 
           {!morningMode && <>
-            <View style={styles.statusRow}>
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: showPrivacy }}
+              onPress={() => setShowPrivacy(value => !value)} style={styles.statusRow}>
               <Ionicons name="shield-checkmark-outline" size={15} color={colors.accent} />
               <Text style={[styles.offlineText, { color: colors.textSecondary, flex: 1 }]}>{aiStatus}</Text>
-            </View>
-            <Text style={[styles.disclaimer, { color: colors.textSecondary }]}>기기에 저장한 기록과 평가를 해석에 참고해요. 해석은 자기 성찰을 위한 참고이며 진단이나 예언이 아닙니다. 꿈 내용은 외부 서버로 전송되지 않습니다.</Text>
+              <Text style={[styles.offlineText, { color: colors.textSecondary }]}>해석 안내</Text>
+              <Ionicons name={showPrivacy ? 'chevron-up' : 'chevron-down'} size={14} color={colors.textSecondary} />
+            </Pressable>
+            {showPrivacy && <Text style={[styles.disclaimer, { color: colors.textSecondary }]}>기기에 저장한 기록과 평가를 해석에 참고해요. 해석은 자기 성찰을 위한 참고이며 진단이나 예언이 아닙니다. 꿈 내용은 외부 서버로 전송되지 않습니다.</Text>}
           </>}
         </View>
       </ScrollView>
@@ -498,8 +518,8 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  page: { paddingTop: 10, maxWidth: 620 },
-  topHeader: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 },
+  page: { paddingTop: 0, paddingHorizontal: 20, maxWidth: 620 },
+  topHeader: { paddingHorizontal: 21, paddingTop: 6, minHeight: 50, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', alignContent: 'center', gap: 12 },
   wordmark: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
   brand: { fontSize: 19, fontWeight: '800', letterSpacing: -0.6 },
   streakBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 5, flexShrink: 1 },
@@ -510,19 +530,19 @@ const styles = StyleSheet.create({
   fragmentHint: { fontSize: 14, lineHeight: 22, marginBottom: 12 },
   controlText: { fontSize: 13, fontWeight: '700' },
   sectionTitle: { fontSize: 17, lineHeight: 24, fontWeight: '700', letterSpacing: -0.3 },
-  editor: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
-  dreamInput: { padding: 14, minHeight: 96, fontSize: 16, lineHeight: 24 },
-  editorFooter: { paddingHorizontal: 14, paddingBottom: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
+  editor: { marginTop: 5, borderWidth: 1, borderRadius: 20, overflow: 'hidden' },
+  dreamInput: { padding: 17, minHeight: 106, fontSize: 16, lineHeight: 24 },
+  editorFooter: { paddingHorizontal: 17, paddingBottom: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   draftNote: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
   counter: { fontSize: 11, fontVariant: ['tabular-nums'] },
   emotionHeading: { flexDirection: 'row', gap: 8, alignItems: 'center', marginTop: 16, marginBottom: 8 },
   emotionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  emotionButton: { flexBasis: '15%', flexGrow: 1, minHeight: 48, borderRadius: 12, paddingVertical: 5, justifyContent: 'center', alignItems: 'center', borderWidth: 1 },
+  emotionButton: { flexBasis: '15%', flexGrow: 1, minHeight: 60, borderRadius: 18, paddingVertical: 5, justifyContent: 'center', alignItems: 'center' },
   emotionButtonWide: { flexBasis: '30%' },
-  emotionIcon: { marginBottom: 2 },
+  emotionIcon: { marginBottom: 5 },
   advancedToggle: { minHeight: 46, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 2, gap: 8, borderTopWidth: StyleSheet.hairlineWidth, marginTop: 10 },
   offlineText: { fontSize: 12, lineHeight: 18 },
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14, marginBottom: 14 },
+  statusRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 5, marginBottom: 4 },
   disclaimer: { fontSize: 12, lineHeight: 19, marginTop: 6, marginBottom: 24 },
   savedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, borderWidth: 1, paddingLeft: 12, paddingRight: 6, minHeight: 48, marginTop: 12 },
   advancedBox: { borderWidth: 1, borderRadius: 14, padding: 14, marginBottom: 8 },
@@ -541,13 +561,13 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   tagInput: { borderWidth: 1, borderRadius: 12, padding: 12, fontSize: 14 },
-  actionRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  actionRow: { flexDirection: 'row', gap: 10, marginTop: 9 },
   actionStack: { flexDirection: 'column' },
   action: { flexBasis: 0, flexGrow: 1 },
-  analyzeButton: { minHeight: 48, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
-  disabled: { opacity: 0.59 },
+  analyzeButton: { minHeight: 52, borderRadius: 17, paddingHorizontal: 8, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
+  disabled: { opacity: 0.72 },
   pressed: { opacity: 0.77 },
-  analyzeButtonText: { fontSize: 14, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  analyzeButtonText: { fontSize: 15, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
   resultSection: { marginTop: 24 },
   resultHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
   resultTitle: { fontSize: 19, lineHeight: 27, fontWeight: '700', marginLeft: 8, flexShrink: 1 },

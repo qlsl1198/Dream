@@ -7,9 +7,9 @@ import { canAnimateCompanion, CompanionMood, getCompanionReaction, TOUCH_MOODS }
 import MongiSprite from './MongiSprite';
 
 
-interface Props { count: number | null; starDates?: string; busy: boolean; justSaved: boolean; emotion?: string; focused?: boolean; targets?: readonly StarTarget[]; onOpen?: (id: string) => void }
+interface Props { children?: React.ReactNode; count: number | null; starDates?: string; busy: boolean; justSaved: boolean; emotion?: string; focused?: boolean; targets?: readonly StarTarget[]; onOpen?: (id: string) => void }
 
-export default function DreamCompanion({ count, starDates = '', busy, justSaved, emotion = '', focused = true, targets, onOpen }: Props) {
+export default function DreamCompanion({ children, count, starDates = '', busy, justSaved, emotion = '', focused = true, targets, onOpen }: Props) {
   const { width, fontScale } = useWindowDimensions();
   const narrow = width < 360;
   const largeText = fontScale > 1.4;
@@ -76,12 +76,16 @@ export default function DreamCompanion({ count, starDates = '', busy, justSaved,
   const lift = reaction.mood === 'celebrate' || reaction.mood === 'happy' ? -11 : -5;
   return (
     <View style={styles.container}>
-      <ImageBackground source={require('../../assets/dream-world/moon-garden.png')} style={styles.scene} accessible={false}>
-        <LinearGradient colors={['#10192EF5', '#10192ED6', '#10192E12']} locations={[0, 0.53, 1]}
+      <ImageBackground source={require('../../assets/dream-world/moon-lake.png')} style={styles.scene}
+        imageStyle={{ width: '100%', height: '100%' }} accessible={false}>
+        <LinearGradient colors={['#0B1223EC', '#10192E96', '#10192E00']} locations={[0, 0.43, 0.85]}
           start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={['#0B1223D9', '#0B122300', '#0B122300', '#0B1223']}
+          locations={[0, 0.28, 0.6, 1]} style={StyleSheet.absoluteFill} />
+        {children}
         <View style={[styles.hero, largeText && styles.heroStack]}>
           <View style={[styles.copy, largeText && styles.copyStack]}>
-            <Text accessibilityRole="header" style={styles.title}>{narrow ? '어떤 꿈을\n꾸었나요?' : '어떤 꿈을 꾸었나요?'}</Text>
+            <Text accessibilityRole="header" style={styles.title}>{'어떤 꿈을\n꾸었나요?'}</Text>
             <Text accessibilityLiveRegion="polite" style={styles.message}>{reaction.message}</Text>
           </View>
           <Pressable onPress={greet} accessibilityRole="button" accessibilityLabel={`몽이에게 인사하기. ${reaction.label}`}
@@ -91,40 +95,38 @@ export default function DreamCompanion({ count, starDates = '', busy, justSaved,
             <Animated.View style={{ transform: [{ translateY: ambient.interpolate({ inputRange: [0, 1], outputRange: [0, lift] }) },
             { rotate: ambient.interpolate({ inputRange: [0, 1], outputRange: [reaction.mood === 'thinking' ? '-3deg' : '-1deg', reaction.mood === 'thinking' ? '3deg' : '1deg'] }) },
             { scale: Animated.multiply(scale, ambient.interpolate({ inputRange: [0, 1], outputRange: [1, 1.025] })) }] }}>
-              <MongiSprite mood={reaction.mood} compact />
+              <MongiSprite mood={reaction.mood} compact={narrow} />
             </Animated.View>
-            <Text style={styles.rabbitName}>몽이</Text>
           </Pressable>
         </View>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: showConstellation }} aria-expanded={showConstellation}
+          accessibilityLabel="나의 꿈 별자리" accessibilityHint={count === null ? undefined : `${count}개의 꿈`}
+          onPress={() => setShowConstellation(value => !value)} style={({ pressed }) => [styles.constellationToggle, pressed && styles.pressed]}>
+          <Ionicons name="sparkles-outline" size={16} color="#EBD09A" aria-hidden />
+          <Text style={styles.constellationLabel}>나의 꿈 별자리</Text>
+          {count !== null && <Text style={styles.constellationCount}>꿈 {count}개</Text>}
+          <Ionicons name={showConstellation ? 'chevron-up' : 'chevron-down'} size={16} color="#DBC8AA" aria-hidden />
+        </Pressable>
       </ImageBackground>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: showConstellation }} aria-expanded={showConstellation}
-        accessibilityLabel="나의 꿈 별자리" accessibilityHint={count === null ? undefined : `${count}개의 꿈`}
-        onPress={() => setShowConstellation(value => !value)} style={({ pressed }) => [styles.constellationToggle, pressed && styles.pressed]}>
-        <Ionicons name="sparkles-outline" size={16} color="#EBD09A" aria-hidden />
-        <Text style={styles.constellationLabel}>나의 꿈 별자리</Text>
-        {count !== null && <Text style={styles.constellationCount}>꿈 {count}개</Text>}
-        <Ionicons name={showConstellation ? 'chevron-up' : 'chevron-down'} size={16} color="#DBC8AA" aria-hidden />
-      </Pressable>
       {showConstellation && <DreamConstellation count={count} starDates={starDates} animate={animated && !busy} targets={targets} onOpen={onOpen} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { marginBottom: 12, borderRadius: 20, overflow: 'hidden', backgroundColor: '#111C31', borderWidth: 1, borderColor: '#30415B' },
-  scene: { backgroundColor: '#172641', overflow: 'hidden' },
-  hero: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 8, paddingVertical: 10, gap: 4, minHeight: 136 },
+  container: { marginHorizontal: -20, marginBottom: 10, borderBottomLeftRadius: 24, borderBottomRightRadius: 24, overflow: 'hidden', backgroundColor: '#0B1223' },
+  scene: { backgroundColor: '#172641' },
+  hero: { flexDirection: 'row', alignItems: 'center', paddingLeft: 22, paddingRight: 10, gap: 4, minHeight: 142 },
   heroStack: { flexDirection: 'column', alignItems: 'flex-start', paddingHorizontal: 16, paddingVertical: 16 },
   copy: { flex: 1, minWidth: 0 },
   copyStack: { flex: 0, width: '100%' },
-  title: { color: '#FFF3D7', fontSize: 23, lineHeight: 30, fontWeight: '800', letterSpacing: -0.65 },
-  message: { color: '#E5EAF5', fontSize: 13, lineHeight: 21, marginTop: 7 },
-  rabbitButton: { width: '37%', minWidth: 96, maxWidth: 142, minHeight: 104, flexShrink: 0, justifyContent: 'center' },
-  narrowRabbit: { width: '34%', minWidth: 78 },
+  title: { color: '#FFF3D7', fontSize: 28, lineHeight: 35, fontWeight: '700', letterSpacing: -1 },
+  message: { color: '#F4F4FF', fontSize: 13, lineHeight: 20, marginTop: 9, minHeight: 40 },
+  rabbitButton: { width: '43%', minWidth: 96, maxWidth: 180, minHeight: 104, flexShrink: 0, justifyContent: 'center' },
+  narrowRabbit: { width: '37%', minWidth: 78 },
   glow: { position: 'absolute', width: 84, height: 84, borderRadius: 42, backgroundColor: '#E8CE96', alignSelf: 'center' },
   pressed: { opacity: 0.75 },
-  constellationToggle: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', minHeight: 48, paddingHorizontal: 16, paddingVertical: 9, gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#3A4760' },
-  rabbitName: { color: '#FFF3D7', textAlign: 'center', fontSize: 11, fontWeight: '700', marginTop: -4 },
+  constellationToggle: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', minHeight: 46, paddingHorizontal: 22, paddingVertical: 10, gap: 8 },
   constellationLabel: { flex: 1, color: '#F3E7CF', fontSize: 13, lineHeight: 19, fontWeight: '700' },
   constellationCount: { color: '#BFCDE2', fontSize: 12, lineHeight: 18, fontVariant: ['tabular-nums'] },
 });
