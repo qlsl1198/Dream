@@ -12,6 +12,7 @@ import {
   Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { journalSky } from '../components/journalSky';
 import { useTheme } from '../contexts/ThemeContext';
 import { NotificationService, NotificationSettings } from '../services/NotificationService';
 import { DataService } from '../services/DataService';
@@ -221,29 +222,24 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <DreamPageHeader title="나만의 공간" subtitle="편안한 기록을 위한 작은 설정" />
+      <DreamPageHeader title="나만의 공간" subtitle="꿈은 이 기기 안에 머물러요." artwork={<Image source={require('../../assets/dream-world/mongi.png')} style={styles.rabbit} resizeMode="contain" accessible={false} />} />
 
       <ScrollView contentContainerStyle={[dreamLayout.body, { paddingTop: 0 }]} showsVerticalScrollIndicator={false}>
-        <View style={styles.companionIntro}>
-          <Image source={require('../../assets/dream-world/mongi.png')} style={styles.rabbit} resizeMode="contain" accessible={false} />
-          <View style={{ flex: 1 }}><Text style={[styles.introTitle, { color: colors.text }]}>몽이와 함께하는 밤</Text><Text style={[styles.introText, { color: colors.textSecondary }]}>꿈은 이 기기 안에 머물러요</Text></View>
-        </View>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>화면</Text>
-        <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Row
-          icon={theme === 'dark' ? 'moon' : 'sunny'}
-          label="다크 모드"
-          description={theme === 'dark' ? '어두운 테마 사용 중' : '밝은 테마 사용 중'}
-          right={
-            <Switch
-              accessibilityLabel="다크 모드"
-              value={theme === 'dark'}
-              onValueChange={toggleTheme}
-              trackColor={{ false: colors.border, true: colors.accent }}
-              thumbColor="#fff"
-            />
-          }
-        />
+        <Text style={[styles.sectionTitle, { color: colors.text, marginTop: 4 }]}>화면 테마</Text>
+        <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel="화면 테마">
+          {(['light', 'dark'] as const).map(mode => {
+            const active = theme === mode;
+            const label = mode === 'light' ? '라이트 모드' : '다크 모드';
+            return <TouchableOpacity key={mode} accessibilityRole="radio" accessibilityLabel={label}
+              accessibilityState={{ checked: active }} onPress={() => { if (!active) toggleTheme(); }}
+              style={[styles.choice, { backgroundColor: colors.surface, borderColor: active ? colors.accent : colors.border }]}>
+              <Image source={journalSky[mode]} style={styles.preview} accessible={false} />
+              <View style={styles.choiceLabel}>
+                <Text style={{ flexShrink: 1, color: active ? colors.accent : colors.text, fontSize: 14, fontWeight: '600' }}>{label}</Text>
+                <Ionicons name={active ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={active ? colors.accent : colors.textSecondary} aria-hidden />
+              </View>
+            </TouchableOpacity>;
+          })}
         </View>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>알림</Text>
         <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -390,10 +386,11 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 18, fontWeight: '700', marginTop: 24, marginBottom: 12 },
   group: { borderRadius: 18, borderWidth: 1, paddingHorizontal: 16, overflow: 'hidden' },
   dangerGroup: { borderRadius: 18, borderWidth: 1, paddingHorizontal: 16, marginTop: 36, overflow: 'hidden' },
-  companionIntro: { flexDirection: 'row', alignItems: 'center', gap: 18, paddingBottom: 4 },
-  rabbit: { width: 86, height: 100 },
-  introTitle: { fontSize: 19, fontWeight: '700', lineHeight: 27 },
-  introText: { fontSize: 13, lineHeight: 21, marginTop: 6 },
+  choices: { flexDirection: 'row', gap: 12 },
+  choice: { flex: 1, padding: 4, borderWidth: 1.5, borderRadius: 19 },
+  preview: { width: '100%', height: 82, borderRadius: 14 },
+  choiceLabel: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8, gap: 4, minHeight: 40 },
+  rabbit: { width: 78, height: 78 },
   version: { textAlign: 'center', fontSize: 12, marginTop: 24 },
   item: {
     flexDirection: 'row',
