@@ -108,11 +108,11 @@ export default function DreamCompanion({ children, count, starDates = '', busy, 
           onPress={() => setShowConstellation(value => !value)} style={({ pressed }) => [styles.constellationToggle, pressed && styles.pressed]}>
           <Ionicons name="sparkles-outline" size={16} color={colors.accent} aria-hidden />
           <Text style={[styles.constellationLabel, { color: colors.text }]}>나의 꿈 별자리</Text>
-          {count !== null && <Text style={[styles.constellationCount, { color: colors.textSecondary }]}>꿈 {count}개</Text>}
+          {count !== null && <Text style={[styles.constellationCount, { color: colors.textSecondary }]}>{count}개의 꿈</Text>}
           <Ionicons name={showConstellation ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textSecondary} aria-hidden />
         </Pressable>
       </ImageBackground>
-      {showConstellation && <View style={styles.map}><DreamConstellation count={count} starDates={starDates} animate={animated && !busy} targets={targets} onOpen={onOpen} /></View>}
+      {showConstellation && <View style={styles.map}><DreamConstellation embedded count={count} starDates={starDates} animate={animated && !busy} targets={targets} onOpen={onOpen} /></View>}
     </View>
   );
 }
@@ -131,6 +131,6 @@ const styles = StyleSheet.create({
   glow: { position: 'absolute', width: 84, height: 84, borderRadius: 42, backgroundColor: '#E8CE96', alignSelf: 'center' },
   pressed: { opacity: 0.75 },
   constellationToggle: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', minHeight: 44, paddingHorizontal: 22, paddingVertical: 10, gap: 7 },
-  constellationLabel: { flexShrink: 1, fontSize: 13, lineHeight: 19, fontWeight: '700' },
+  constellationLabel: { flex: 1, fontSize: 13, lineHeight: 19, fontWeight: '700' },
   constellationCount: { fontSize: 12, lineHeight: 18, fontVariant: ['tabular-nums'] },
 });
