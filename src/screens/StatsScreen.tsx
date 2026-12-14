@@ -132,8 +132,7 @@ export default function StatsScreen() {
           action={{ label: '꿈 기록하러 가기', onPress: () => navigation.navigate('Home') }} />}
         {dreams.length > 0 && <>
           <DreamJourneyBanner count={dreams.length} />
-          <View style={[styles.chartContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Text style={[styles.chartTitle, { color: colors.text }]}>내 꿈 지도</Text>
+          <View>
             <DreamConstellation count={dreams.length} chapter={chapter} targets={stars} onOpen={setOpenedDreamId} />
             {latestChapter > 1 && <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
               <TouchableOpacity accessibilityRole="button" disabled={chapter <= 1} onPress={() => setArchiveChapter(chapter - 1)} style={{ minHeight: 44, justifyContent: 'center', opacity: chapter <= 1 ? 0.5 : 1 }}>
