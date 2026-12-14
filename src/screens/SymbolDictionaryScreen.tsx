@@ -18,13 +18,14 @@ const LAKE = require('../../assets/dream-world/moon-lake.png');
 const GARDEN = require('../../assets/dream-world/moon-garden.png');
 
 function SymbolPicture({ symbol, large = false }: { symbol: DreamSymbol; large?: boolean }) {
+  const { theme } = useTheme();
   const visual = getSymbolVisual(symbol.id, symbol.category);
   const landscape = large ? visual.landscape : undefined;
   return <ImageBackground source={landscape === 'lake' ? LAKE : landscape === 'garden' ? GARDEN : CLOUD}
-    style={[styles.picture, large && styles.largePicture]} imageStyle={styles.pictureImage} accessible={false}>
-    {!landscape && <View style={[styles.pictureTint, { backgroundColor: `${visual.tint}20` }]} />}
+    style={[styles.picture, { backgroundColor: theme === 'light' ? '#F6F3FE' : '#101527' }, large && styles.largePicture]} imageStyle={[styles.pictureImage, !landscape && { opacity: theme === 'light' ? 0.15 : 0.35 }]} accessible={false}>
+    {!landscape && <View style={[styles.pictureTint, { backgroundColor: `${visual.tint}75` }]} />}
     <View style={landscape ? styles.landscapeSymbol : undefined}>
-      <MaterialCommunityIcons name={visual.icon} size={landscape ? 30 : large ? 76 : 48} color="#F4DEAE" />
+      <MaterialCommunityIcons name={visual.icon} size={landscape ? 30 : large ? 76 : 46} color={landscape || theme === 'dark' ? '#FFF0CA' : '#493F73'} />
     </View>
   </ImageBackground>;
 }
@@ -169,11 +170,11 @@ const styles = StyleSheet.create({
   singleCard: { paddingHorizontal: 24 },
   card: { minWidth: 0, borderRadius: 22, borderWidth: 1, padding: 12, marginBottom: 14 },
   picture: { height: 94, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  pictureImage: { borderRadius: 16 },
+  pictureImage: { width: '100%', height: '100%', borderRadius: 16 },
   pictureTint: { ...StyleSheet.absoluteFillObject },
   cardCategory: { fontSize: 11, lineHeight: 17, marginTop: 12 },
   cardTitle: { fontSize: 19, lineHeight: 27, fontWeight: '700', marginTop: 2 },
-  keywords: { fontSize: 11, lineHeight: 18, marginTop: 6, minHeight: 36 },
+  keywords: { fontSize: 12, lineHeight: 18, marginTop: 6, minHeight: 20 },
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   closeButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   modalTitle: { fontSize: 17, fontWeight: '700' },
