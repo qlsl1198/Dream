@@ -64,5 +64,5 @@ export function readGuidedDreamAnalysis(raw: string, excerpts: DreamExcerpt[], r
     !hasEventPolarityConflict(events, followUp) &&
     (!CLAIMED_OBEDIENCE.test(followUp) || RECORDED_OBEDIENCE.test(allEvidenceText)) &&
     [...anchors(followUp)].some(word => keywords.has(word));
-  return { evidence, reading, followUp: validQuestion ? followUp : '' };
+  return { primary, evidence, reading, followUp: validQuestion ? followUp : '' };
 }

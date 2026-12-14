@@ -471,8 +471,30 @@ async function main() {
   assert.equal(readGuidedDreamAnalysis(JSON.stringify({
     ...answer, interpretation: '별나라로 향하는 보라색 비행선은 기적의 도착을 확신하게 하는 상상입니다.',
   }), excerpts), null);
-  native.analyze = async () => JSON.stringify(answer);
+  const { getMongiReply } = load(root + '/src/services/MongiReply.ts');
+  let mongiCalls = 0;
+  native.analyze = async () => { mongiCalls++; return JSON.stringify(answer); };
   const resultWithAnalysis = await dreamInterpreter.analyzeDream(story, 'fear');
+  const context = resultWithAnalysis.mongi;
+  assert.equal(context.focus.id, 'B', 'keep primary evidence even if the first excerpt comes earlier');
+  const worried = getMongiReply(story, 'fear', context);
+  assert.match(worried.message, /난간.*쉬어/);
+  assert.doesNotMatch(worried.more, /[?？]/);
+  const curious = getMongiReply(story, '', context);
+  assert.equal(curious.message, answer.question);
+  assert.notEqual(curious.more, curious.message);
+  const formal = '난간을 붙잡았을 때 어떤 느낌이었는가?';
+  const softened = getMongiReply(story, '', { ...context, question: formal });
+  assert.equal(softened.message, '난간을 붙잡았을 때 어떤 느낌이었나요?');
+  assert.equal(softened.originalQuestion, formal);
+  assert.equal(getMongiReply('기억이 안 나요.', ''), undefined);
+  assert.match(getMongiReply('바다', 'joy').message, /바다.*한 번 더/);
+  assert.match(getMongiReply('고양이가 창가에서 자고 있었다.', '').message, /고양이/);
+  assert.doesNotMatch(getMongiReply(story, '', { ...context, question: '난간이 미래의 징조인가요?' }).message, /징조/);
+  const local = await dreamInterpreter.analyzeDream(story, '', true);
+  assert.match(getMongiReply(story, '', local.mongi).message, /난간/);
+  assert.equal(mongiCalls, 1, 'draft, tap and offline reactions must not trigger additional AI calls');
+  console.log('PASS: Mongi uses existing AI evidence, local turning points and explicit emotion without extra generation');
   native.analyze = analyze;
   assert.equal(resultWithAnalysis.source, 'ai');
   assert.match(resultWithAnalysis.interpretation, /몸을 지탱하는 행동으로의 전환/);

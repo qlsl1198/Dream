@@ -33,6 +33,9 @@ import { DreamStorage, DreamRecord } from '../services/DreamStorage';
 import InterpretationRating from '../components/InterpretationRating';
 import { LocalAIService } from '../services/LocalAIService';
 import { StreakService, StreakInfo } from '../services/StreakService';
+import MongiSprite from '../components/MongiSprite';
+import { getCompanionReaction } from '../utils/companionMood';
+import { getMongiReply, type MongiReply } from '../services/MongiReply';
 import { dreamInterpreter, DreamAnalysisResult } from '../services/DreamInterpreter';
 import { APP_CONFIG, DREAM_TYPES, DreamTypeKey, EMOTIONS } from '../constants/AppConfig';
 import { formatFullDate, localDateKey } from '../utils/dreamHelpers';
@@ -67,7 +70,7 @@ export default function HomeScreen() {
   const stars = useMemo(() => getConstellationRecords(dreams ?? []), [dreams]);
   const starDates = stars.map(dream => dream.createdAt || dream.date).join('|');
   const refreshDreams = () => { void DreamStorage.getDreams().then(setDreams).catch(() => setDreams(null)); };
-  const [resultScene, setResultScene] = useState<{ content: string; symbols: string[] } | null>(null);
+  const [resultScene, setResultScene] = useState<{ content: string; emotion: string; symbols: string[] } | null>(null);
   const [aiStatus, setAIStatus] = useState('온디바이스 AI 확인 중');
   const busy = useRef(false);
   const [streak, setStreak] = useState<StreakInfo | null>(null);
@@ -90,6 +93,12 @@ export default function HomeScreen() {
   }, []));
 
   const changeDraft = (value: string) => {
+    if (savedId) {
+      setSavedId(null);
+      setAnalysisResult(null);
+      setResultScene(null);
+      setRatedDream(null);
+    }
     setDreamContent(value);
   };
   const persistDraft = useCallback(() => {
@@ -186,7 +195,7 @@ export default function HomeScreen() {
     setVividness(5);
     setSleepQuality(5);
     setDreamType('normal');
-    setResultScene(result ? { content: record.content, symbols: result.matchedSymbols } : null);
+    setResultScene(result ? { content: record.content, emotion, symbols: result.matchedSymbols } : null);
     refreshDreams();
     setRatedDream(result ? { id: record.id, interpretedAt: record.interpretedAt } : null);
     setAnalysisResult(result ?? null);
@@ -254,6 +263,32 @@ export default function HomeScreen() {
   const canSave = draftReady && !isAnalyzing && dreamContent.trim().length > 0;
   const canInterpret = canSave && dreamContent.trim().length >= APP_CONFIG.minDreamLength;
   const savedDream = dreams?.find(dream => dream.id === savedId);
+  const [preview, setPreview] = useState<{ content: string; emotion: string; reply?: MongiReply }>();
+  useEffect(() => {
+    if (!draftReady || !focused || morningMode || isAnalyzing || !dreamContent.trim()) {
+      setPreview(undefined);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setPreview({ content: dreamContent, emotion, reply: getMongiReply(dreamContent, emotion) });
+    }, 650);
+    return () => clearTimeout(timer);
+  }, [dreamContent, emotion, focused, morningMode, draftReady, isAnalyzing]);
+
+  const savedReply = useMemo(() => {
+    if (!savedDream) return;
+    const context = savedDream.content === resultScene?.content && savedDream.emotion === resultScene.emotion &&
+      savedDream.interpretedAt === ratedDream?.interpretedAt
+      ? analysisResult?.mongi : undefined;
+    return getMongiReply(savedDream.content, savedDream.emotion, context);
+  }, [savedDream, resultScene, ratedDream, analysisResult]);
+  // Keep the full interpretation in the album, but show a shared question just once here.
+  const interpretation = analysisResult && savedReply?.originalQuestion
+    ? analysisResult.interpretation.replace(`\n\n기록을 이어갈 질문\n${savedReply.originalQuestion}`, '')
+    : analysisResult?.interpretation;
+  const showingSaved = !dreamContent && !emotion && !!savedDream;
+  const reply = showingSaved ? savedReply
+    : preview?.content === dreamContent && preview.emotion === emotion ? preview.reply : undefined;
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.container, { backgroundColor: colors.background }]}>
@@ -276,7 +311,7 @@ export default function HomeScreen() {
           </View>
 
           {!morningMode && <DreamCompanion count={dreams?.length ?? null} starDates={starDates} targets={stars} onOpen={setOpenedDreamId}
-            busy={operation === 'interpret'} justSaved={savedId !== null} emotion={emotion} focused={focused && !openedDreamId} />}
+            busy={operation === 'interpret'} justSaved={savedId !== null} reply={reply} emotion={showingSaved ? savedDream.emotion : emotion} focused={focused && !openedDreamId} />}
 
           <View style={styles.editorHeader}>
             <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>{morningMode ? '기억나는 한 조각' : '오늘의 꿈'}</Text>
@@ -458,13 +493,22 @@ export default function HomeScreen() {
                   해석 결과 · {analysisResult.source === 'ai' ? '온디바이스 AI' : '기본 해석'}
                 </Text>
               </View>
+              {savedReply && savedDream && (
+                <View style={[styles.mongiRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                  <View style={{ width: 54 }}><MongiSprite compact mood={getCompanionReaction({ emotion: savedDream.emotion }).mood} /></View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.controlText, { color: colors.accent }]}>몽이의 한마디</Text>
+                    <Text style={[styles.bodyText, { color: colors.text }]}>{savedReply.message}</Text>
+                  </View>
+                </View>
+              )}
               {resultScene && <DreamEvidence content={resultScene.content} />}
 
               <View style={[styles.resultCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                 <Text style={[styles.summary, { color: colors.accent }]}>{analysisResult.summary}</Text>
 
                 <Text style={[styles.blockTitle, { color: colors.text }]}>해석</Text>
-                <Text style={[styles.bodyText, { color: colors.text }]}>{analysisResult.interpretation}</Text>
+                <Text style={[styles.bodyText, { color: colors.text }]}>{interpretation}</Text>
 
                 <Text style={[styles.blockTitle, { color: colors.text }]}>추천</Text>
                 {analysisResult.recommendations.map((r) => (
@@ -549,6 +593,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.77 },
   analyzeButtonText: { fontSize: 14, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
   resultSection: { marginTop: 24 },
+  mongiRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 6, marginBottom: 12, borderRadius: 18, borderWidth: 1 },
   resultHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
   resultTitle: { fontSize: 19, lineHeight: 27, fontWeight: '700', marginLeft: 8, flexShrink: 1 },
   resultCard: { borderWidth: 1, borderRadius: 14, padding: 16 },

@@ -1,3 +1,4 @@
+import type { MongiContext } from './MongiReply';
 import bundledSceneModel from '../data/dreamSceneModel.json';
 import { matchSymbolEvidence } from '../data/dreamSymbols';
 import { classifyDreamScene, type SceneLabel, type SceneModel } from '../utils/dreamSceneClassifier';
@@ -9,6 +10,7 @@ import { readGuidedDreamAnalysis } from './GuidedDreamReading';
 import { getInterpretationHistory, type InterpretationHistory } from './DreamInterpretationHistory';
 
 export interface DreamAnalysisResult {
+  mongi?: MongiContext;
   themes: string[];
   interpretation: string;
   confidence: number;
@@ -96,7 +98,7 @@ function prepareDreamReflection(content: string, emotion: string) {
     label,
     question: emotionQuestion,
   });
-  return { excerpts, evidence, options, emotionQuestion };
+  return { excerpts, evidence, options, emotionQuestion, scene };
 }
 
 type DreamReflection = ReturnType<typeof prepareDreamReflection>;
@@ -108,7 +110,7 @@ export class OfflineDreamInterpreter {
   }
 
   render(
-    { excerpts, evidence, options, emotionQuestion }: DreamReflection,
+    { excerpts, evidence, options, emotionQuestion, scene }: DreamReflection,
     history?: InterpretationHistory
   ): DreamAnalysisResult {
     const themes = this.identifyThemes(evidence);
@@ -158,6 +160,7 @@ export class OfflineDreamInterpreter {
       confidence: Math.min(0.32 + excerpts.length * 0.1 + evidence.length * 0.06, 0.82),
       recommendations,
       matchedSymbols: evidence.map(({ symbol }) => symbol.name),
+      mongi: { focus: turningPoint ?? excerpts[excerpts.length - 1], scene },
       summary: primary.heading,
       source: 'offline',
     };
@@ -204,6 +207,7 @@ export class AIDreamInterpreter {
       return {
         ...fallback,
         source: 'ai',
+        mongi: { focus: analysis.primary, scene: reflection.scene, question: analysis.followUp },
         interpretation: [
           `원문에서 본 장면\n${analysis.evidence.map(({ text }) => `「${text}」`).join('\n')}`,
           `꿈의 흐름을 읽는 한 가지 관점\n${analysis.reading}`,

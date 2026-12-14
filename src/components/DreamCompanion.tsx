@@ -4,12 +4,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import DreamConstellation, { StarTarget } from './DreamConstellation';
 import { canAnimateCompanion, CompanionMood, getCompanionReaction, TOUCH_MOODS } from '../utils/companionMood';
+import type { MongiReply } from '../services/MongiReply';
 import MongiSprite from './MongiSprite';
 
 
-interface Props { count: number | null; starDates?: string; busy: boolean; justSaved: boolean; emotion?: string; focused?: boolean; targets?: readonly StarTarget[]; onOpen?: (id: string) => void }
+interface Props { reply?: MongiReply; count: number | null; starDates?: string; busy: boolean; justSaved: boolean; emotion?: string; focused?: boolean; targets?: readonly StarTarget[]; onOpen?: (id: string) => void }
 
-export default function DreamCompanion({ count, starDates = '', busy, justSaved, emotion = '', focused = true, targets, onOpen }: Props) {
+export default function DreamCompanion({ reply, count, starDates = '', busy, justSaved, emotion = '', focused = true, targets, onOpen }: Props) {
   const { width, fontScale } = useWindowDimensions();
   const narrow = width < 360;
   const largeText = fontScale > 1.4;
@@ -23,7 +24,12 @@ export default function DreamCompanion({ count, starDates = '', busy, justSaved,
   const ambient = useRef(new Animated.Value(0)).current;
   const pulse = useRef(new Animated.Value(0)).current;
   const touchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const reaction = getCompanionReaction({ emotion, busy, celebrating, interaction });
+  const gentle = !!reply && ['fear', 'sadness', 'anger'].includes(emotion);
+  const reaction = getCompanionReaction({
+    emotion, busy, celebrating: celebrating && !gentle && !interaction,
+    interaction: gentle && interaction ? 'comfort' : interaction,
+  });
+  const message = !busy && reply ? (interaction ? reply.more : reply.message) : reaction.message;
   const animated = canAnimateCompanion(reducedMotion, focused, foreground);
   useEffect(() => {
     if (!justSaved || busy) { setCelebrating(false); return; }
@@ -42,7 +48,7 @@ export default function DreamCompanion({ count, starDates = '', busy, justSaved,
     if (touchTimer.current) clearTimeout(touchTimer.current);
     setInteraction(null);
     return () => { if (touchTimer.current) clearTimeout(touchTimer.current); };
-  }, [emotion, busy, focused, foreground]);
+  }, [emotion, busy, focused, foreground, reply]);
   useEffect(() => {
     ambient.stopAnimation(); pulse.stopAnimation(); scale.stopAnimation();
     ambient.setValue(0); pulse.setValue(0); scale.setValue(1);
@@ -71,7 +77,7 @@ export default function DreamCompanion({ count, starDates = '', busy, justSaved,
   const greet = () => {
     setInteraction(TOUCH_MOODS[touches.current++ % TOUCH_MOODS.length]);
     if (touchTimer.current) clearTimeout(touchTimer.current);
-    touchTimer.current = setTimeout(() => setInteraction(null), 2400);
+    touchTimer.current = setTimeout(() => setInteraction(null), reply ? 6500 : 2400);
   };
   const lift = reaction.mood === 'celebrate' || reaction.mood === 'happy' ? -11 : -5;
   return (
@@ -81,11 +87,11 @@ export default function DreamCompanion({ count, starDates = '', busy, justSaved,
           start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
         <View style={[styles.hero, largeText && styles.heroStack]}>
           <View style={[styles.copy, largeText && styles.copyStack]}>
-            <Text accessibilityRole="header" style={styles.title}>{narrow ? '어떤 꿈을\n꾸었나요?' : '어떤 꿈을 꾸었나요?'}</Text>
-            <Text accessibilityLiveRegion="polite" style={styles.message}>{reaction.message}</Text>
+            <Text accessibilityRole="header" style={styles.title}>{reply && justSaved ? '몽이의 한마디' : narrow ? '어떤 꿈을\n꾸었나요?' : '어떤 꿈을 꾸었나요?'}</Text>
+            <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text>
           </View>
           <Pressable onPress={greet} accessibilityRole="button" accessibilityLabel={`몽이에게 인사하기. ${reaction.label}`}
-            accessibilityHint="누르면 몽이의 표정과 인사가 바뀝니다"
+            accessibilityHint={reply ? '누르면 꿈에 대한 몽이의 다음 말을 들을 수 있어요' : '누르면 몽이의 표정과 인사가 바뀝니다'}
             style={({ pressed }) => [styles.rabbitButton, narrow && styles.narrowRabbit, pressed && styles.pressed]}>
             <Animated.View pointerEvents="none" style={[styles.glow, { opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.08, 0.22] }) }]} />
             <Animated.View style={{ transform: [{ translateY: ambient.interpolate({ inputRange: [0, 1], outputRange: [0, lift] }) },
