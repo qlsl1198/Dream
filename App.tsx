@@ -55,8 +55,8 @@ function MainApp() {
           tabBarIcon: ({ color, focused }) => {
             const icons = tabIcons[route.name as keyof typeof tabIcons];
             return (
-              <View style={[styles.tabIcon, focused && { backgroundColor: colors.accent + '26' }]}>
-                <Ionicons name={icons[focused ? 1 : 0]} size={20} color={color} />
+              <View style={styles.tabIcon}>
+                <Ionicons name={icons[focused ? 1 : 0]} size={23} color={color} />
               </View>
             );
           },
@@ -66,13 +66,13 @@ function MainApp() {
           tabBarHideOnKeyboard: true,
           tabBarStyle: {
             backgroundColor: colors.surface,
-            borderTopWidth: 1,
+            borderTopWidth: StyleSheet.hairlineWidth,
             borderTopColor: colors.border,
             paddingBottom: tabBottom,
             paddingTop: 5,
             height: 62 + tabBottom + 15 * Math.max(0, fontScale - 1),
           },
-          tabBarLabelStyle: { fontSize: 11, fontWeight: '700', marginTop: 1 },
+          tabBarLabelStyle: { fontSize: 12, fontWeight: '600', marginTop: 3 },
           tabBarItemStyle: { borderRadius: 16, marginHorizontal: 3 },
           headerShown: false,
         })}

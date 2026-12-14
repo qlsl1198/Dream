@@ -54,7 +54,8 @@ export default function HomeScreen() {
   const [showPrivacy, setShowPrivacy] = useState(false);
   const focused = useIsFocused();
   const { width, fontScale } = useWindowDimensions();
-  const stackedControls = width < 360 || fontScale > 1.25;
+  const stackedControls = width < 320 || fontScale > (width < 360 ? 1.05 : 1.2);
+  const compact = width < 360 && !stackedControls;
   const scrollRef = useRef<ScrollView>(null);
   const inputRef = useRef<TextInput>(null);
   const scrollToResult = useRef(false);
@@ -80,6 +81,7 @@ export default function HomeScreen() {
   const starDates = stars.map(dream => dream.createdAt || dream.date).join('|');
   const refreshDreams = () => { void DreamStorage.getDreams().then(setDreams).catch(() => setDreams(null)); };
   const [resultScene, setResultScene] = useState<{ content: string; symbols: string[] } | null>(null);
+  const [hasLocalAI, setHasLocalAI] = useState<boolean | null>(null);
   const [aiStatus, setAIStatus] = useState('온디바이스 AI 확인 중');
   const busy = useRef(false);
   const [streak, setStreak] = useState<StreakInfo | null>(null);
@@ -153,6 +155,7 @@ export default function HomeScreen() {
   const checkLocalAIStatus = async (): Promise<boolean> => {
     const status = await LocalAIService.getStatus();
     setAIStatus(status.message);
+    setHasLocalAI(status.available);
     return status.available;
   };
 
@@ -282,18 +285,18 @@ export default function HomeScreen() {
         <View style={[dreamLayout.body, styles.page]}>
           {!morningMode && <DreamCompanion count={dreams?.length ?? null} starDates={starDates} targets={stars} onOpen={setOpenedDreamId}
             busy={operation === 'interpret'} justSaved={savedId !== null} emotion={emotion} focused={focused && !openedDreamId}>
-            <View style={styles.topHeader}>
+            <View style={[styles.topHeader, compact && { minHeight: 44 }]}>
               <View style={styles.wordmark}>
-                <Ionicons name="moon" size={17} color="#FFDB92" aria-hidden />
-                <Text style={[styles.brand, { color: '#FFF8EA' }]}>{APP_CONFIG.name}</Text>
+                <Ionicons name="moon" size={17} color={colors.accent} aria-hidden />
+                <Text style={[styles.brand, { color: colors.text }]}>{APP_CONFIG.name}</Text>
               </View>
               {streak && streak.currentStreak > 0 ? (
-                <View style={[styles.streakBadge, { backgroundColor: '#0B122399' }]}>
-                  <Ionicons name="flame-outline" size={15} color="#FFDB92" aria-hidden />
-                  <Text style={[styles.streakText, { color: '#FFF8EA' }]}>연속 {streak.currentStreak}일</Text>
+                <View style={[styles.streakBadge, { backgroundColor: colors.background + '9C' }]}>
+                  <Ionicons name="flame-outline" size={15} color={colors.accent} aria-hidden />
+                  <Text style={[styles.streakText, { color: colors.text }]}>연속 {streak.currentStreak}일</Text>
                 </View>
               ) : (
-                <Text style={[styles.journalDate, { color: '#F3EBDC' }]}>{formatFullDate(localDateKey(new Date()))}</Text>
+                <Text style={[styles.journalDate, { color: colors.textSecondary }]}>{formatFullDate(localDateKey(new Date()))}</Text>
               )}
             </View>
           </DreamCompanion>}
@@ -309,11 +312,11 @@ export default function HomeScreen() {
           </View>
           {morningMode && <Text style={[styles.fragmentHint, { color: colors.textSecondary }]}>기억나는 장면이나 단어를 기기에 임시 저장해요.</Text>}
 
-          <View style={[styles.editor, { borderColor: inputFocused ? colors.accent : colors.border, backgroundColor: colors.inputBackground }]}>
+          <View style={[styles.editor, { borderColor: inputFocused ? colors.accent : colors.inputBorder, backgroundColor: colors.inputBackground }, theme === 'light' && styles.paper]}>
           <TextInput
             ref={inputRef}
-            style={[styles.dreamInput, { color: colors.text }]}
-            placeholder={morningMode ? '예: 빨간 우산' : '기억나는 장면을 적어보세요.'}
+            style={[styles.dreamInput, compact && { minHeight: 84 }, { color: colors.text }]}
+            placeholder={morningMode ? '예: 빨간 우산' : '어디에서, 누구와 함께 있었나요?'}
             placeholderTextColor={colors.textSecondary}
             selectionColor={colors.accent}
             onFocus={() => setInputFocused(true)}
@@ -342,11 +345,11 @@ export default function HomeScreen() {
               <Text style={[styles.analyzeButtonText, { color: colors.onAccent }]}>{closingFragment ? '임시 저장 중…' : '임시 저장하고 닫기'}</Text>
             </TouchableOpacity>
           ) : <>
-          <View style={styles.emotionHeading}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>꿈에서 느낀 감정</Text>
-            <Text style={[styles.offlineText, { color: colors.textSecondary }]}>선택</Text>
+          <View style={[styles.emotionHeading, compact && { marginTop: 14 }]}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>어떤 기분이었나요?</Text>
+            <Text style={[styles.offlineText, { color: colors.textSecondary }]}>선택 사항</Text>
           </View>
-          <View style={styles.emotionGrid}>
+          <View style={[styles.emotionGrid, compact && { gap: 2 }]}>
             {EMOTIONS.map((item) => (
               <TouchableOpacity
                 key={item.key}
@@ -357,23 +360,26 @@ export default function HomeScreen() {
                 style={[
                   styles.emotionButton,
                   stackedControls && styles.emotionButtonWide,
-                  emotion === item.key && { backgroundColor: colors.accent },
                 ]}
                 disabled={isAnalyzing || !draftReady}
                 onPress={() => setEmotion(emotion === item.key ? '' : item.key)}
               >
-                <View style={styles.emotionIcon}><EmotionIcon emotion={item.key} size={29} color={emotion === item.key ? colors.onAccent : moodTint[theme][item.key]} /></View>
-                <Text style={{ color: emotion === item.key ? colors.onAccent : colors.text, fontSize: 12, fontWeight: '600' }}>
+                <View style={[styles.emotionIcon, {
+                  backgroundColor: emotion === item.key ? colors.accent : moodTint[theme][item.key] + '1A',
+                }]}>
+                  <EmotionIcon emotion={item.key} size={26} color={emotion === item.key ? colors.onAccent : moodTint[theme][item.key]} />
+                </View>
+                <Text style={{ color: emotion === item.key ? colors.accent : colors.text, fontSize: 12, fontWeight: emotion === item.key ? '800' : '500' }}>
                   {item.label}
                 </Text>
               </TouchableOpacity>
             ))}
           </View>
 
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="꿈 유형·수면·태그" accessibilityState={{ expanded: showAdvanced }} aria-expanded={showAdvanced} disabled={isAnalyzing} style={[styles.advancedToggle, { borderTopColor: colors.border }]} onPress={() => setShowAdvanced(!showAdvanced)}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="꿈 유형·수면·태그" accessibilityState={{ expanded: showAdvanced }} aria-expanded={showAdvanced} disabled={isAnalyzing} style={[styles.advancedToggle, { borderTopColor: colors.border }, compact && { marginTop: 6 }]} onPress={() => setShowAdvanced(!showAdvanced)}>
             <Ionicons name="options-outline" size={18} color={colors.accent} />
-            <Text style={[styles.controlText, { color: colors.text, flex: 1 }]}>
-              꿈 유형·수면·태그
+            <Text style={[styles.controlText, { color: colors.textSecondary, flex: 1 }]}>
+              꿈 유형, 수면, 태그
             </Text>
             <Ionicons name={showAdvanced ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textSecondary} />
           </TouchableOpacity>
@@ -427,7 +433,7 @@ export default function HomeScreen() {
             </View>
           )}
 
-          <View style={[styles.actionRow, stackedControls && styles.actionStack]}>
+          <View style={[styles.actionRow, compact && { marginTop: 5 }, stackedControls && styles.actionStack]}>
             <Pressable accessibilityRole="button" accessibilityLabel={operation === 'save' ? '저장 중' : '꿈 저장'} disabled={!canSave}
               accessibilityState={{ disabled: !canSave, busy: operation === 'save' }} onPress={handleQuickSave}
               style={({ pressed }) => [styles.analyzeButton, (!stackedControls && styles.action), { backgroundColor: colors.accent }, !canSave && styles.disabled, pressed && styles.pressed]}>
@@ -438,7 +444,7 @@ export default function HomeScreen() {
               accessibilityState={{ disabled: !canInterpret, busy: operation === 'interpret' }} onPress={handleAnalyzeDream}
               style={({ pressed }) => [styles.analyzeButton, (!stackedControls && styles.action), { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }, !canInterpret && styles.disabled, pressed && styles.pressed]}>
               <Ionicons name="sparkles-outline" size={18} color={colors.accent} />
-              <Text style={[styles.analyzeButtonText, { color: colors.text }]}>{operation === 'interpret' ? '해석 중…' : '해석하고 저장'}</Text>
+              <Text style={[styles.analyzeButtonText, { color: colors.text }, compact && { fontSize: 14 }]}>{operation === 'interpret' ? '해석 중…' : '해석하고 저장'}</Text>
             </Pressable>
           </View>
           {canSave && !canInterpret && (
@@ -501,11 +507,11 @@ export default function HomeScreen() {
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: showPrivacy }}
               onPress={() => setShowPrivacy(value => !value)} style={styles.statusRow}>
               <Ionicons name="shield-checkmark-outline" size={15} color={colors.accent} />
-              <Text style={[styles.offlineText, { color: colors.textSecondary, flex: 1 }]}>{aiStatus}</Text>
-              <Text style={[styles.offlineText, { color: colors.textSecondary }]}>해석 안내</Text>
+              <Text style={[styles.offlineText, { color: colors.textSecondary, flex: 1 }]}>{hasLocalAI === null ? '해석 방식 확인 중' : hasLocalAI ? '기기 내 AI 해석' : '기본 해석'}</Text>
+              <Text style={[styles.offlineText, { color: colors.textSecondary }]}>해석 방식과 개인정보</Text>
               <Ionicons name={showPrivacy ? 'chevron-up' : 'chevron-down'} size={14} color={colors.textSecondary} />
             </Pressable>
-            {showPrivacy && <Text style={[styles.disclaimer, { color: colors.textSecondary }]}>기기에 저장한 기록과 평가를 해석에 참고해요. 해석은 자기 성찰을 위한 참고이며 진단이나 예언이 아닙니다. 꿈 내용은 외부 서버로 전송되지 않습니다.</Text>}
+            {showPrivacy && <Text style={[styles.disclaimer, { color: colors.textSecondary }]}>{aiStatus}{'\n'}기기에 저장한 기록과 평가를 해석에 참고해요. 해석은 자기 성찰을 위한 참고이며 진단이나 예언이 아닙니다. 꿈 내용은 외부 서버로 전송되지 않습니다.</Text>}
           </>}
         </View>
       </ScrollView>
@@ -529,18 +535,19 @@ const styles = StyleSheet.create({
   fragmentLink: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 6, justifyContent: 'center' },
   fragmentHint: { fontSize: 14, lineHeight: 22, marginBottom: 12 },
   controlText: { fontSize: 13, fontWeight: '700' },
-  sectionTitle: { fontSize: 17, lineHeight: 24, fontWeight: '700', letterSpacing: -0.3 },
+  sectionTitle: { fontSize: 18, lineHeight: 24, fontWeight: '700', letterSpacing: -0.3 },
+  paper: { boxShadow: '0 4px 14px rgba(49, 39, 98, 0.05)' },
   editor: { marginTop: 5, borderWidth: 1, borderRadius: 20, overflow: 'hidden' },
-  dreamInput: { padding: 17, minHeight: 106, fontSize: 16, lineHeight: 24 },
+  dreamInput: { padding: 17, minHeight: 114, fontSize: 16, lineHeight: 24 },
   editorFooter: { paddingHorizontal: 17, paddingBottom: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   draftNote: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
   counter: { fontSize: 11, fontVariant: ['tabular-nums'] },
-  emotionHeading: { flexDirection: 'row', gap: 8, alignItems: 'center', marginTop: 16, marginBottom: 8 },
+  emotionHeading: { flexDirection: 'row', gap: 8, alignItems: 'center', marginTop: 21, marginBottom: 7 },
   emotionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   emotionButton: { flexBasis: '15%', flexGrow: 1, minHeight: 60, borderRadius: 18, paddingVertical: 5, justifyContent: 'center', alignItems: 'center' },
   emotionButtonWide: { flexBasis: '30%' },
-  emotionIcon: { marginBottom: 5 },
-  advancedToggle: { minHeight: 46, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 2, gap: 8, borderTopWidth: StyleSheet.hairlineWidth, marginTop: 10 },
+  emotionIcon: { width: 40, height: 40, borderRadius: 20, marginBottom: 6, alignItems: 'center', justifyContent: 'center' },
+  advancedToggle: { minHeight: 49, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 2, gap: 8, borderTopWidth: StyleSheet.hairlineWidth, marginTop: 14 },
   offlineText: { fontSize: 12, lineHeight: 18 },
   statusRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 5, marginBottom: 4 },
   disclaimer: { fontSize: 12, lineHeight: 19, marginTop: 6, marginBottom: 24 },
@@ -564,8 +571,8 @@ const styles = StyleSheet.create({
   actionRow: { flexDirection: 'row', gap: 10, marginTop: 9 },
   actionStack: { flexDirection: 'column' },
   action: { flexBasis: 0, flexGrow: 1 },
-  analyzeButton: { minHeight: 52, borderRadius: 17, paddingHorizontal: 8, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
-  disabled: { opacity: 0.72 },
+  analyzeButton: { minHeight: 54, borderRadius: 18, paddingHorizontal: 8, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
+  disabled: { opacity: 0.77 },
   pressed: { opacity: 0.77 },
   analyzeButtonText: { fontSize: 15, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
   resultSection: { marginTop: 24 },

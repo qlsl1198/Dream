@@ -4,6 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import DreamConstellation, { StarTarget } from './DreamConstellation';
 import { canAnimateCompanion, CompanionMood, getCompanionReaction, TOUCH_MOODS } from '../utils/companionMood';
+import { useTheme } from '../contexts/ThemeContext';
+import { journalSky } from './journalSky';
 import MongiSprite from './MongiSprite';
 
 
@@ -11,6 +13,8 @@ interface Props { children?: React.ReactNode; count: number | null; starDates?: 
 
 export default function DreamCompanion({ children, count, starDates = '', busy, justSaved, emotion = '', focused = true, targets, onOpen }: Props) {
   const { width, fontScale } = useWindowDimensions();
+  const { colors, theme } = useTheme();
+  const day = theme === 'light';
   const narrow = width < 360;
   const largeText = fontScale > 1.4;
   const [showConstellation, setShowConstellation] = useState(false);
@@ -76,17 +80,17 @@ export default function DreamCompanion({ children, count, starDates = '', busy, 
   const lift = reaction.mood === 'celebrate' || reaction.mood === 'happy' ? -11 : -5;
   return (
     <View style={styles.container}>
-      <ImageBackground source={require('../../assets/dream-world/moon-lake.png')} style={styles.scene}
+      <ImageBackground source={journalSky[theme]} style={{ backgroundColor: colors.background }}
         imageStyle={{ width: '100%', height: '100%' }} accessible={false}>
-        <LinearGradient colors={['#0B1223EC', '#10192E96', '#10192E00']} locations={[0, 0.43, 0.85]}
+        <LinearGradient colors={day ? ['#FFF9F4BF', '#FFF9F45C', '#FFF9F400'] : ['#0B1223EC', '#10192E96', '#10192E00']} locations={[0, 0.43, 0.85]}
           start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
-        <LinearGradient colors={['#0B1223D9', '#0B122300', '#0B122300', '#0B1223']}
-          locations={[0, 0.28, 0.6, 1]} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={[colors.background + 'BD', colors.background + '00', colors.background + '00', colors.background]}
+          locations={[0, 0.22, 0.61, 0.98]} style={StyleSheet.absoluteFill} />
         {children}
-        <View style={[styles.hero, largeText && styles.heroStack]}>
+        <View style={[styles.hero, narrow && { minHeight: 108 }, largeText && styles.heroStack]}>
           <View style={[styles.copy, largeText && styles.copyStack]}>
-            <Text accessibilityRole="header" style={styles.title}>{'어떤 꿈을\n꾸었나요?'}</Text>
-            <Text accessibilityLiveRegion="polite" style={styles.message}>{reaction.message}</Text>
+            <Text accessibilityRole="header" style={[styles.title, narrow && { fontSize: 24, lineHeight: 29 }, { color: day ? colors.text : '#FFF3D7' }]}>{'어떤 꿈을\n꾸었나요?'}</Text>
+            <Text accessibilityLiveRegion="polite" style={[styles.message, narrow && { marginTop: 6 }, { color: day ? '#3D3B57' : '#F4F4FF' }]}>{reaction.message}</Text>
           </View>
           <Pressable onPress={greet} accessibilityRole="button" accessibilityLabel={`몽이에게 인사하기. ${reaction.label}`}
             accessibilityHint="누르면 몽이의 표정과 인사가 바뀝니다"
@@ -102,31 +106,31 @@ export default function DreamCompanion({ children, count, starDates = '', busy, 
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: showConstellation }} aria-expanded={showConstellation}
           accessibilityLabel="나의 꿈 별자리" accessibilityHint={count === null ? undefined : `${count}개의 꿈`}
           onPress={() => setShowConstellation(value => !value)} style={({ pressed }) => [styles.constellationToggle, pressed && styles.pressed]}>
-          <Ionicons name="sparkles-outline" size={16} color="#EBD09A" aria-hidden />
-          <Text style={styles.constellationLabel}>나의 꿈 별자리</Text>
-          {count !== null && <Text style={styles.constellationCount}>꿈 {count}개</Text>}
-          <Ionicons name={showConstellation ? 'chevron-up' : 'chevron-down'} size={16} color="#DBC8AA" aria-hidden />
+          <Ionicons name="sparkles-outline" size={16} color={colors.accent} aria-hidden />
+          <Text style={[styles.constellationLabel, { color: colors.text }]}>나의 꿈 별자리</Text>
+          {count !== null && <Text style={[styles.constellationCount, { color: colors.textSecondary }]}>꿈 {count}개</Text>}
+          <Ionicons name={showConstellation ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textSecondary} aria-hidden />
         </Pressable>
       </ImageBackground>
-      {showConstellation && <DreamConstellation count={count} starDates={starDates} animate={animated && !busy} targets={targets} onOpen={onOpen} />}
+      {showConstellation && <View style={styles.map}><DreamConstellation count={count} starDates={starDates} animate={animated && !busy} targets={targets} onOpen={onOpen} /></View>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { marginHorizontal: -20, marginBottom: 10, borderBottomLeftRadius: 24, borderBottomRightRadius: 24, overflow: 'hidden', backgroundColor: '#0B1223' },
-  scene: { backgroundColor: '#172641' },
+  map: { marginHorizontal: 20 },
+  container: { marginHorizontal: -20, marginBottom: 6 },
   hero: { flexDirection: 'row', alignItems: 'center', paddingLeft: 22, paddingRight: 10, gap: 4, minHeight: 142 },
   heroStack: { flexDirection: 'column', alignItems: 'flex-start', paddingHorizontal: 16, paddingVertical: 16 },
   copy: { flex: 1, minWidth: 0 },
   copyStack: { flex: 0, width: '100%' },
-  title: { color: '#FFF3D7', fontSize: 28, lineHeight: 35, fontWeight: '700', letterSpacing: -1 },
-  message: { color: '#F4F4FF', fontSize: 13, lineHeight: 20, marginTop: 9, minHeight: 40 },
+  title: { fontSize: 29, lineHeight: 36, fontWeight: '700', letterSpacing: -1 },
+  message: { fontSize: 13, lineHeight: 20, marginTop: 9, minHeight: 40 },
   rabbitButton: { width: '43%', minWidth: 96, maxWidth: 180, minHeight: 104, flexShrink: 0, justifyContent: 'center' },
   narrowRabbit: { width: '37%', minWidth: 78 },
   glow: { position: 'absolute', width: 84, height: 84, borderRadius: 42, backgroundColor: '#E8CE96', alignSelf: 'center' },
   pressed: { opacity: 0.75 },
-  constellationToggle: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', minHeight: 46, paddingHorizontal: 22, paddingVertical: 10, gap: 8 },
-  constellationLabel: { flex: 1, color: '#F3E7CF', fontSize: 13, lineHeight: 19, fontWeight: '700' },
-  constellationCount: { color: '#BFCDE2', fontSize: 12, lineHeight: 18, fontVariant: ['tabular-nums'] },
+  constellationToggle: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', minHeight: 44, paddingHorizontal: 22, paddingVertical: 10, gap: 7 },
+  constellationLabel: { flexShrink: 1, fontSize: 13, lineHeight: 19, fontWeight: '700' },
+  constellationCount: { fontSize: 12, lineHeight: 18, fontVariant: ['tabular-nums'] },
 });
