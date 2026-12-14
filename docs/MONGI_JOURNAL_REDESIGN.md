@@ -28,3 +28,7 @@ npx expo export --platform ios --output-dir .expo/mongi-ios 번들 생성 통과
 fix/light-constellation은 feat/mongi-journal-redesign의 d4e3b6f를 기반으로 한다. 별도 병합 시 리디자인을 먼저 반영한다.
 저장된 꿈은 보라색 네 갈래 별, 남은 자리는 고리로 구분한다. 홈에서는 펼침 버튼이 이미 제목을 보여 주므로 지도 안에서 반복하지 않는다. 기존 44pt 터치 영역과 시간순 기록 연결, 동작 줄이기 조건은 유지했다.
 모바일 웹 390×844 홈에서 두 번째 별이 대응하는 예시 꿈을 여는 것과 320×680 여정 지도를 확인했다. iOS 실기기와 VoiceOver는 미검증이다.
+
+## iOS 1.2.6 재제출
+
+1.2.5 빌드 32는 Apple에서 버전 트레인이 닫혀 거절되었다. 앱 설정, iOS Info.plist와 Xcode, 앱 표시 버전을 1.2.6으로 맞춘다. Node 22 타입 검사, npm test, git diff --check 통과. TestFlight 처리와 실기기 확인은 배포 상태에서 확인한다.
