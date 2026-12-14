@@ -88,39 +88,42 @@ export default function HistoryScreen() {
     { key: 'nightmare', label: '악몽' },
   ];
 
+  const filtering = !!query.trim() || filter !== 'all';
+  const resetFilters = () => { setQuery(''); setFilter('all'); };
   const renderDreamItem = ({ item }: { item: DreamRecord }) => {
     const scene = getDreamScene(item.content, item.matchedSymbols);
     const preview = item.content.trim() || '제목 없는 꿈';
     return (
       <TouchableOpacity
-        style={[styles.dreamItem, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        style={[styles.dreamItem, { borderColor: colors.border }]}
         onPress={() => setSelected(item)}
         activeOpacity={0.72}
         accessibilityRole="button"
         accessibilityLabel={`${formatRelativeDate(item.date)} 꿈 기록 열기${item.emotion ? `, 감정 ${getEmotionLabel(item.emotion)}` : ''}${item.isFavorite ? ', 즐겨찾기' : ''}, ${preview.slice(0, 50)}`}
       >
-        <Image source={DREAM_ARTWORK[scene.id]} style={styles.thumbnail} accessible={false} />
         <View style={styles.entryBody}>
           <View style={styles.dreamInfo}>
             <Text style={[styles.metadata, { color: colors.accent }]}>{formatRelativeDate(item.date)}</Text>
             {item.emotion ? <EmotionIcon emotion={item.emotion} size={16} /> : null}
             {item.isFavorite && <Ionicons name="heart" size={13} color={colors.error} />}
           </View>
-          <Text style={[styles.dreamContent, { color: colors.text }]} numberOfLines={2}>{preview}</Text>
+          <Text style={[styles.dreamContent, { color: colors.text }]} numberOfLines={3}>{preview}</Text>
           <View style={styles.dreamInfo}>
             <Text style={[styles.metadata, { color: colors.textSecondary }]}>{getDreamTypeLabel(item.dreamType)} ·</Text>
             {item.interpretation && <Ionicons name="sparkles-outline" size={13} color={colors.accent} aria-hidden />}
             <Text style={[styles.metadata, { color: colors.textSecondary }]}>{item.interpretation ? '해석 있음' : '기록만 저장됨'}</Text>
           </View>
         </View>
-        <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} aria-hidden />
+        <Image source={DREAM_ARTWORK[scene.id]} style={styles.thumbnail} accessible={false} />
       </TouchableOpacity>
     );
   };
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.container, { backgroundColor: colors.background }]}>
-      <DreamPageHeader title="꿈 앨범" subtitle="기록한 꿈을 찾아 다시 읽어보세요." />
+      <DreamPageHeader title="꿈 앨범" subtitle={loaded && loaded.symbolId === symbolId && !readError
+        ? (symbol || filtering ? '찾은 꿈 ' : '지금까지 기록한 꿈 ') + dreams.length + '편'
+        : '기록한 꿈을 찾아 다시 읽어보세요.'} />
 
       <View style={dreamLayout.column}>
       {symbol ? (
@@ -170,7 +173,7 @@ export default function HistoryScreen() {
             <Text
               style={{
                 color: filter === f.key ? colors.onAccent : colors.textSecondary,
-                fontSize: 12,
+                fontSize: 13,
                 fontWeight: '600',
               }}
             >
@@ -195,7 +198,7 @@ export default function HistoryScreen() {
           <DreamEmptyState
             title={readError ? '꿈을 불러오지 못했어요' : symbol ? '이 상징이 담긴 꿈이 없어요' : query.trim() || filter !== 'all' ? '찾는 꿈이 없어요' : '첫 번째 꿈을 기다려요'}
             description={readError ? '잠시 후 다시 시도해 주세요.' : symbol ? '꿈 본문에 등장한 상징만 모아 보여드려요.' : query.trim() || filter !== 'all' ? '검색어나 필터를 바꿔 다시 찾아보세요.' : '오늘의 꿈을 남기면 이곳에 한 편씩 쌓여요.'}
-            action={readError ? { label: '다시 불러오기', onPress: onRefresh } : !symbol && !query.trim() && filter === 'all' ? { label: '꿈 기록하러 가기', onPress: () => navigation.navigate('Home') } : undefined}
+            action={readError ? { label: '다시 불러오기', onPress: onRefresh } : symbol ? undefined : filtering ? { label: '검색과 필터 초기화', onPress: resetFilters } : { label: '꿈 기록하러 가기', onPress: () => navigation.navigate('Home') }}
           />
         )}
         showsVerticalScrollIndicator={false}
@@ -223,12 +226,12 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, minWidth: 0, minHeight: 46, fontSize: 15, padding: 0 },
   clearButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   filterRow: { flexDirection: 'row', paddingHorizontal: 24, paddingVertical: 12, flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-  filterChip: { minHeight: 44, justifyContent: 'center', borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 11 },
+  filterChip: { minHeight: 44, justifyContent: 'center', borderWidth: 1, borderRadius: 22, paddingHorizontal: 10, paddingVertical: 11 },
   listContainer: { paddingHorizontal: 24, paddingBottom: 28 },
   emptyListContainer: { flexGrow: 1 },
-  dreamItem: { flexDirection: 'row', alignItems: 'center', gap: 11, padding: 10, paddingRight: 12, borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, marginTop: 8 },
-  thumbnail: { width: 72, height: 84, borderRadius: 9, backgroundColor: '#162740' },
-  entryBody: { flex: 1, minWidth: 0, gap: 3 },
+  dreamItem: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 18, borderBottomWidth: StyleSheet.hairlineWidth },
+  thumbnail: { width: '29%', maxWidth: 128, height: 98, borderRadius: 18, backgroundColor: '#162740' },
+  entryBody: { flex: 1, minWidth: 0, gap: 6 },
   dreamInfo: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   dreamContent: { fontSize: 16, lineHeight: 23, fontWeight: '700', letterSpacing: -0.2 },
   metadata: { fontSize: 12, lineHeight: 18, fontWeight: '500' },

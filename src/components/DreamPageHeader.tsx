@@ -3,11 +3,14 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../contexts/ThemeContext';
 import { dreamLayout } from '../constants/DreamDesign';
 
-export default function DreamPageHeader({ title, subtitle }: { title: string; subtitle: string }) {
+export default function DreamPageHeader({ title, subtitle, artwork }: { title: string; subtitle: string; artwork?: React.ReactNode }) {
   const { colors } = useTheme();
   return <View style={[dreamLayout.column, styles.header]}>
-    <Text accessibilityRole="header" style={[dreamLayout.title, { color: colors.text }]}>{title}</Text>
-    <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{subtitle}</Text>
+    <View style={{ flex: 1 }}>
+      <Text accessibilityRole="header" style={[dreamLayout.title, { color: colors.text }]}>{title}</Text>
+      <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{subtitle}</Text>
+    </View>
+    {artwork}
   </View>;
 }
 
@@ -22,14 +25,14 @@ export function DreamEmptyState({ title, description, action }: {
     <Text accessibilityRole="header" style={[styles.emptyTitle, { color: colors.text }]}>{title}</Text>
     <Text style={[styles.description, { color: colors.textSecondary }]}>{description}</Text>
     {action && <Pressable accessibilityRole="button" onPress={action.onPress}
-      style={({ pressed }) => [styles.action, { borderColor: colors.border, backgroundColor: colors.surface }, pressed && { opacity: 0.75 }]}>
-      <Text style={{ color: colors.accent, fontSize: 14, fontWeight: '700' }}>{action.label}</Text>
+      style={({ pressed }) => [styles.action, { borderColor: colors.accent, backgroundColor: colors.accent }, pressed && { opacity: 0.75 }]}>
+      <Text style={{ color: colors.onAccent, fontSize: 14, fontWeight: '700' }}>{action.label}</Text>
     </Pressable>}
   </View>;
 }
 
 const styles = StyleSheet.create({
-  header: { paddingHorizontal: 24, paddingTop: 18, paddingBottom: 18 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 24, paddingTop: 18, paddingBottom: 18 },
   subtitle: { fontSize: 14, lineHeight: 22, marginTop: 6 },
   empty: { alignItems: 'center', paddingHorizontal: 32, paddingVertical: 32 },
   rabbit: { width: 112, height: 112, marginBottom: 16 },

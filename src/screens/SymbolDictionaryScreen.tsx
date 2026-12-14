@@ -67,19 +67,12 @@ export default function SymbolDictionaryScreen() {
   }, [selectedId]);
   const list = useRef<FlatList<DreamSymbol>>(null);
   const results = useMemo(() => searchSymbols(query, category), [query, category]);
-  const showIntro = !query.trim() && category === '전체';
   useEffect(() => { list.current?.scrollToOffset({ offset: 0, animated: false }); }, [category, columns]);
 
   const listHeader = <>
-    <DreamPageHeader title="꿈 상징 도감" subtitle="꿈속의 단서를 한 장씩 펼쳐보세요" />
+    <DreamPageHeader title="꿈 상징 도감" subtitle={DREAM_SYMBOLS.length + '개의 상징에서 꿈속 단서를 찾아보세요.'}
+      artwork={<Image source={BOOK} style={styles.book} resizeMode="contain" accessible={false} />} />
     <View style={dreamLayout.column}>
-      {showIntro && <View style={[styles.intro, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <View style={styles.introCopy}>
-          <Text style={[styles.introTitle, { color: colors.accent }]}>{DREAM_SYMBOLS.length}개의 꿈속 단서</Text>
-          <Text style={[styles.introText, { color: colors.textSecondary }]}>궁금한 상징을 찾아보세요</Text>
-        </View>
-        <Image source={BOOK} style={styles.book} resizeMode="contain" accessible={false} />
-      </View>}
       <View style={[styles.searchBox, { backgroundColor: colors.inputBackground, borderColor: colors.inputBorder }]}>
         <Ionicons name="search-outline" size={21} color={colors.textSecondary} />
         <TextInput style={[styles.searchInput, { color: colors.text }]} placeholder="어떤 상징이 궁금한가요?"
@@ -105,7 +98,8 @@ export default function SymbolDictionaryScreen() {
       columnWrapperStyle={columns > 1 ? styles.gridRow : undefined} showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled" contentContainerStyle={[dreamLayout.column, styles.list]}
       ListHeaderComponent={listHeader}
-      ListEmptyComponent={<DreamEmptyState title="아직 찾는 상징이 없어요" description="다른 단어나 분류로 다시 찾아보세요." />}
+      ListEmptyComponent={<DreamEmptyState title="아직 찾는 상징이 없어요" description="다른 단어나 분류로 다시 찾아보세요."
+        action={{ label: '모든 상징 보기', onPress: () => { setQuery(''); setCategory('전체'); } }} />}
       renderItem={({ item }) => <View style={columns === 1 ? styles.singleCard : undefined}><SymbolCard symbol={item} cardWidth={cardWidth} onSelect={setSelected} /></View>} />
     <Modal visible={!!selected} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setSelected(null)}>
       {selected && <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -160,11 +154,7 @@ export default function SymbolDictionaryScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  intro: { marginHorizontal: 24, marginBottom: 16, paddingLeft: 18, paddingRight: 8, paddingVertical: 8, borderRadius: 22, borderWidth: 1, flexDirection: 'row', alignItems: 'center' },
-  introCopy: { flex: 1, paddingVertical: 10 },
-  introTitle: { fontSize: 20, fontWeight: '700', lineHeight: 28 },
-  introText: { fontSize: 12, lineHeight: 20, marginTop: 5 },
-  book: { width: '32%', maxWidth: 138, height: 94, marginLeft: 6 },
+  book: { width: '24%', maxWidth: 96, height: 80 },
   searchBox: { marginHorizontal: 24, borderRadius: 16, borderWidth: 1, paddingLeft: 14, paddingRight: 8, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52 },
   searchInput: { flex: 1, minWidth: 0, fontSize: 15, paddingVertical: 8, paddingHorizontal: 0 },
   clearButton: { width: 36, minHeight: 40, justifyContent: 'center', alignItems: 'center' },
