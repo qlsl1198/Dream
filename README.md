@@ -13,13 +13,13 @@
 ## 화면 미리보기
 
 <p align="center">
-  <img src="store-assets/1.2.0/ko/iphone/01-home.png" alt="몽이가 맞이하는 홈과 꿈 입력란" width="23%">
-  <img src="store-assets/1.2.0/ko/iphone/02-album.png" alt="저장한 꿈을 검색하고 모아보는 꿈 앨범" width="23%">
-  <img src="store-assets/1.2.0/ko/iphone/03-dictionary.png" alt="카테고리별로 탐색하는 꿈 상징 도감" width="23%">
-  <img src="store-assets/1.2.0/ko/iphone/04-journey.png" alt="기록과 감정을 돌아보는 꿈의 여정" width="23%">
+  <img src="docs/readme/01-journal.png" alt="밤 테마의 몽이와 꿈 입력란" width="23%">
+  <img src="docs/readme/02-album.png" alt="저장한 꿈을 검색하고 모아보는 꿈 앨범" width="23%">
+  <img src="docs/readme/03-dictionary.png" alt="상징을 검색하고 분류별로 보는 꿈 상징 도감" width="23%">
+  <img src="docs/readme/04-journey.png" alt="누적 기록과 별자리를 보는 꿈의 여정" width="23%">
 </p>
 
-위 이미지는 실제 iOS Simulator 캡처로 만든 **1.2.0 스토어 미리보기**입니다. 기능 설명은 현재 저장소 소스 기준입니다. 새벽·밤 테마와 최근 일기 화면은 미리보기와 다를 수 있습니다. [iPad 미리보기](store-assets/1.2.0/ko/ipad/04-journey.png) · [이미지 제작 기록](store-assets/1.2.0/ko/README.md)
+현재 `main`의 일기·앨범·도감·여정 화면입니다. 가상 꿈 기록으로 채운 모바일 웹 화면을 밤 테마에서 캡처했습니다.
 
 ## 주요 기능
 
