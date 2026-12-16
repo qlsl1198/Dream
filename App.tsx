@@ -91,7 +91,11 @@ function MainApp() {
 function AppContent() {
   const [phase, setPhase] = useState<'loading' | 'onboarding' | 'main'>('loading');
   const [launch, setLaunch] = useState<number | null>(0);
-  const dismiss = useCallback(() => setLaunch(null), []);
+  const [started, setStarted] = useState(false);
+  const dismiss = useCallback(() => {
+    setStarted(true);
+    setLaunch(null);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -100,18 +104,18 @@ function AppContent() {
     const subscription = AppState.addEventListener('change', state => {
       if (resumed(state)) setLaunch(++sequence);
     });
-    OnboardingService.hasCompletedOnboarding().catch(() => false).then(done => {
+    OnboardingService.hasSeenGuide().catch(() => true).then(done => {
       if (mounted) setPhase(done ? 'main' : 'onboarding');
     });
     return () => { mounted = false; subscription.remove(); };
   }, []);
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: '#0B1426' }}>
       <View style={{ flex: 1 }} accessibilityElementsHidden={launch !== null}
         importantForAccessibility={launch === null ? 'auto' : 'no-hide-descendants'}>
         {phase === 'main' && <MainApp />}
-        {phase === 'onboarding' && <OnboardingScreen onDone={() => setPhase('main')} />}
+        {phase === 'onboarding' && started && <OnboardingScreen onDone={() => setPhase('main')} />}
       </View>
       {launch !== null && <SplashScreen key={launch} returning={launch > 0}
         ready={phase !== 'loading'} onFinish={dismiss} />}

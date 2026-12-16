@@ -1,9 +1,7 @@
-# 몽이 시작 화면
+# 앱 시작과 안내서
 
-feat/mongi-launch는 main 3ef0879 기반이며 별도 선행 브랜치가 없다. iOS 스토리보드와 Android 시작 리소스에는 투명한 몽이를 사용하고, React Native가 시작되면 양쪽 테마에서 공통으로 전용 달빛 호수 그림과 드림로그 이름을 표시한다. 네이티브 리소스 변경은 새 앱 빌드가 필요하다.
+feat/mongi-launch는 main 3ef0879 기반이다. iOS와 Android에서 시작할 때 중앙에 88pt 크기의 달을 사용한다. AppState가 background를 거친 뒤 active로 돌아올 때만 현재 화면 위에 다시 표시한다. inactive만 거치면 재생하지 않는다. 최초 시작은 1050ms, 복귀는 480ms 뒤 180ms 동안 사라진다. 동작 줄이기에서는 전환을 생략한다.
 
-App.tsx는 안내 완료 여부를 조회하면서 스플래시를 표시한다. 읽기가 끝나면 1050ms 후 닫기 시작한다. background 이후 첫 active에서만 480ms짜리 화면을 새로 띄운다. inactive만 거치면 재생하지 않는다. 전환은 180ms이며 동작 줄이기에서는 이동과 전환을 생략한다. 기존 탭과 작성 화면을 유지하며 영구 저장 키를 추가하지 않는다.
+안내서가 처음 표시되면 onboarding_shown을 저장한다. 기존 has_completed_onboarding이나 mongi_tutorial_version 기록도 인정한다. 읽기 오류 시 일기로 이동하며 쓰기 실패 시 다음에 다시 표시될 수 있다. 개인정보 동의는 별개이며 설정에서 직접 다시 볼 수 있다.
 
-Node 22에서 npm test, npm run typecheck, git diff --check, Expo 웹 및 iOS 번들 생성, Xcode ibtool 스토리보드 컴파일 통과. 웹 390×844에서 첫 안내, 320×568에서 안내 완료 후 새로고침 시 스플래시와 홈 진입을 확인했다. 백그라운드 및 일시 중단 순서는 scripts/test.cjs에서 검증했다.
-
-실기기에서는 앱 완전 종료 후 실행, 작성 도중 홈으로 나갔다 복귀, 상세 모달을 열고 복귀, 권한 창 닫기와 동작 줄이기를 확인해야 한다. Android 네이티브 빌드 및 실기기 검증은 미실시다.
+Node 22에서 npm test, npm run typecheck, git diff --check, Expo 웹 및 iOS 번들, Xcode ibtool 컴파일 통과. 새 웹 저장소에서 안내 도중 새로고침 후 홈 진입을 확인했다. 복귀 조건은 단위 테스트에서 확인했다. 네이티브 실기기에서 모달, 키보드, 동작 줄이기 및 백그라운드 복귀는 추가 검증이 필요하다.

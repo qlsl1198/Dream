@@ -4,16 +4,16 @@ const ONBOARDING_KEY = 'has_completed_onboarding';
 const PRIVACY_CONSENT_KEY = 'privacy_consent_accepted';
 const ATT_ASKED_KEY = 'att_permission_asked';
 const TUTORIAL_KEY = 'mongi_tutorial_version';
-const TUTORIAL_VERSION = '1';
+const SHOWN_KEY = 'onboarding_shown';
 
 export class OnboardingService {
-  static async hasCompletedOnboarding(): Promise<boolean> {
-    const entries = await AsyncStorage.multiGet([ONBOARDING_KEY, TUTORIAL_KEY]);
-    return entries[0][1] === 'true' && entries[1][1] === TUTORIAL_VERSION;
+  static async hasSeenGuide(): Promise<boolean> {
+    const [shown, completed, version] = await AsyncStorage.multiGet([SHOWN_KEY, ONBOARDING_KEY, TUTORIAL_KEY]);
+    return shown[1] === 'true' || completed[1] === 'true' || !!version[1];
   }
 
-  static async completeOnboarding(): Promise<void> {
-    await AsyncStorage.multiSet([[ONBOARDING_KEY, 'true'], [TUTORIAL_KEY, TUTORIAL_VERSION]]);
+  static async markGuideShown(): Promise<void> {
+    await AsyncStorage.setItem(SHOWN_KEY, 'true');
   }
 
   static async hasAcceptedPrivacy(): Promise<boolean> {
@@ -35,6 +35,6 @@ export class OnboardingService {
   }
 
   static async reset(): Promise<void> {
-    await AsyncStorage.multiRemove([ONBOARDING_KEY, PRIVACY_CONSENT_KEY, ATT_ASKED_KEY, TUTORIAL_KEY]);
+    await AsyncStorage.multiRemove([SHOWN_KEY, ONBOARDING_KEY, PRIVACY_CONSENT_KEY, ATT_ASKED_KEY, TUTORIAL_KEY]);
   }
 }

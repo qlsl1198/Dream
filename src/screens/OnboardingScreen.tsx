@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Modal, Alert, TouchableOpacity } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, Modal, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,10 +12,8 @@ import LegalScreen from './LegalScreen';
 export default function OnboardingScreen({ onDone, replay = false }: { onDone: () => void; replay?: boolean }) {
   const [index, setIndex] = useState(0);
   const [legalOpen, setLegalOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [typing, setTyping] = useState(true);
   const dialogue = useRef<MongiDialogueHandle>(null);
-  const finishing = useRef(false);
   const scroll = useRef<ScrollView>(null);
   const step = MONGI_TUTORIAL[index];
   const last = index === MONGI_TUTORIAL.length - 1;
@@ -24,21 +22,14 @@ export default function OnboardingScreen({ onDone, replay = false }: { onDone: (
     setIndex(Math.max(0, Math.min(MONGI_TUTORIAL.length - 1, next)));
     scroll.current?.scrollTo({ y: 0, animated: false });
   };
-  const finish = async () => {
-    if (finishing.current) return;
-    finishing.current = true;
-    setSaving(true);
-    try {
-      if (!replay) await OnboardingService.completeOnboarding();
-      onDone();
-    } catch { Alert.alert('저장 실패', '안내 완료 상태를 저장하지 못했어요. 다시 시도해주세요.'); }
-    finally { finishing.current = false; setSaving(false); }
-  };
+  useEffect(() => {
+    if (!replay) OnboardingService.markGuideShown().catch(() => console.warn('안내 표시 상태를 저장하지 못했습니다.'));
+  }, [replay]);
   return <SafeAreaView style={styles.safe}>
     <LinearGradient colors={['#10182D', '#26314C', '#39445E']} style={styles.fill}>
       <View style={styles.top}>
         <Text style={styles.eyebrow}>몽이의 작은 안내서</Text>
-        <TouchableOpacity accessibilityRole="button" disabled={saving} onPress={finish} style={styles.touch}>
+        <TouchableOpacity accessibilityRole="button" onPress={onDone} style={styles.touch}>
           <Text style={styles.muted}>{replay ? '닫기' : '건너뛰기'}</Text>
         </TouchableOpacity>
       </View>
@@ -61,12 +52,12 @@ export default function OnboardingScreen({ onDone, replay = false }: { onDone: (
           </View>
           <Text style={styles.counter}>{index + 1} / {MONGI_TUTORIAL.length}</Text>
           <View style={styles.actions}>
-            {index > 0 ? <TouchableOpacity accessibilityRole="button" disabled={saving} style={styles.back} onPress={() => move(index - 1)}><Text style={styles.backText}>이전</Text></TouchableOpacity> : null}
-            <TouchableOpacity accessibilityRole="button" disabled={saving} style={styles.cta} onPress={() => {
+            {index > 0 ? <TouchableOpacity accessibilityRole="button" style={styles.back} onPress={() => move(index - 1)}><Text style={styles.backText}>이전</Text></TouchableOpacity> : null}
+            <TouchableOpacity accessibilityRole="button" style={styles.cta} onPress={() => {
               if (dialogue.current?.reveal()) return;
-              if (last) finish(); else move(index + 1);
+              if (last) onDone(); else move(index + 1);
             }}>
-              <Text style={styles.ctaText}>{saving ? '준비 중…' : typing ? '바로 읽기' : last ? (replay ? '안내 마치기' : '몽이와 시작하기') : '다음 이야기'}</Text>
+              <Text style={styles.ctaText}>{typing ? '바로 읽기' : last ? (replay ? '안내 마치기' : '몽이와 시작하기') : '다음 이야기'}</Text>
               <Ionicons name={last ? 'sparkles' : 'arrow-forward'} size={18} color="#172138" accessible={false} />
             </TouchableOpacity>
           </View>
