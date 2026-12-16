@@ -16,17 +16,17 @@
                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
                         <subviews>
-                            <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" image="SplashScreenLogo" translatesAutoresizingMaskIntoConstraints="NO" id="Mon-giX-img">
-                                <rect key="frame" x="112" y="338" width="169" height="176"/>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" image="SplashScreenLogo" translatesAutoresizingMaskIntoConstraints="NO" id="Lun-arX-img">
+                                <rect key="frame" x="152.5" y="382" width="88" height="88"/>
                                 <constraints>
-                                    <constraint firstAttribute="height" constant="176" id="Mon-giX-hgt"/>
-                                    <constraint firstAttribute="width" constant="169" id="Mon-giX-wdt"/>
+                                    <constraint firstAttribute="height" constant="88" id="Lun-arX-hgt"/>
+                                    <constraint firstAttribute="width" constant="88" id="Lun-arX-wdt"/>
                                 </constraints>
                             </imageView>
                         </subviews>
                         <constraints>
-                            <constraint firstItem="Mon-giX-img" firstAttribute="centerX" secondItem="EXPO-ContainerView" secondAttribute="centerX" id="Mon-giX-ctX"/>
-                            <constraint firstItem="Mon-giX-img" firstAttribute="centerY" secondItem="EXPO-ContainerView" secondAttribute="centerY" id="Mon-giX-ctY"/>
+                            <constraint firstItem="Lun-arX-img" firstAttribute="centerX" secondItem="EXPO-ContainerView" secondAttribute="centerX" id="Lun-arX-ctX"/>
+                            <constraint firstItem="Lun-arX-img" firstAttribute="centerY" secondItem="EXPO-ContainerView" secondAttribute="centerY" id="Lun-arX-ctY"/>
                         </constraints>
                         <viewLayoutGuide key="safeArea" id="Rmq-lb-GrQ"/>
                         <color key="backgroundColor" name="SplashScreenBackground"/>
@@ -38,7 +38,7 @@
         </scene>
     </scenes>
     <resources>
-        <image name="SplashScreenLogo" width="169" height="176"/>
+        <image name="SplashScreenLogo" width="88" height="88"/>
         <namedColor name="SplashScreenBackground">
             <color alpha="1.000" blue="0.14901960784314" green="0.07843137254902" red="0.04313725490196" customColorSpace="sRGB" colorSpace="custom"/>
         </namedColor>

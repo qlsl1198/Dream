@@ -34,10 +34,11 @@ assert.match(swift, /appDelegate\.application\(UIApplication\.shared, open: cont
 assert.match(swift, /UIApplication\.shared, continue: activity/);
 const launchStoryboard = read('ios/DreamInterpreterApp/SplashScreen.storyboard');
 assert.match(launchStoryboard, /<imageView[^>]+contentMode="scaleAspectFit" image="SplashScreenLogo"/);
-for (const suffix of ['', '@2x', '@3x']) {
+for (const [index, suffix] of ['', '@2x', '@3x'].entries()) {
   const png = fs.readFileSync(path.join(root, 'ios/DreamInterpreterApp/Images.xcassets/SplashScreenLogo.imageset/image' + suffix + '.png'));
-  assert.equal(png[25], 6, 'Mongi must have a transparent background');
-  assert.ok(png.readUInt32BE(16) < png.readUInt32BE(20), 'legacy square launch image must not return');
+  assert.equal(png[25], 6, 'Moon mark must have a transparent background');
+  assert.equal(png.readUInt32BE(16), 88 * (index + 1));
+  assert.equal(png.readUInt32BE(20), 88 * (index + 1));
 }
 assert.equal(appConfig.expo.splash.image, undefined);
 assert.equal(appConfig.expo.splash.backgroundColor, '#0B1426');
@@ -48,4 +49,4 @@ for (const [name, value] of Object.entries({ red: 11, green: 20, blue: 38 })) {
     `native launch ${name} must match Expo background`);
 }
 assert.match(swift, /rootViewController\?\.view.backgroundColor = launchBackground/);
-console.log('PASS: iOS scene lifecycle, cold/warm linking, Mongi launch artwork and background');
+console.log('PASS: iOS scene lifecycle, cold/warm linking, moon launch artwork and background');
