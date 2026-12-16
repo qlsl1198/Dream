@@ -56,6 +56,12 @@ function load(file) {
 }
 
 async function main() {
+  const { createResumeDetector } = load(root + '/src/utils/launch.ts');
+  const resumed = createResumeDetector();
+  assert.deepEqual(['active', 'inactive', 'active'].map(resumed), [false, false, false]);
+  assert.deepEqual(['background', 'inactive', 'active', 'active', 'background', 'active'].map(resumed),
+    [false, false, true, false, false, true]);
+
   const { matchSymbolsInText, matchSymbolEvidence } = load(root + '/src/data/dreamSymbols.ts');
   for (const content of ['고요한 바다 위로 은은한 달빛이 비치고 나는 걸었다', '이상한 기분이 들어 집중하고 계산했다', '피아노를 치다가 개발 문제를 고민했다']) {
     assert(!matchSymbolsInText(content).some(s => s.id === 'teeth'), content);

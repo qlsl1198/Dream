@@ -1,155 +1,67 @@
-import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  SafeAreaView,
-  Animated,
-  Dimensions,
-} from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { AccessibilityInfo, Animated, Image, Modal, Platform, StyleSheet, Text, useWindowDimensions } from 'react-native';
+import { FullWindowOverlay } from 'react-native-screens';
+import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
 import { APP_CONFIG } from '../constants/AppConfig';
 
-interface SplashScreenProps {
-  onStart: () => void;
+interface Props {
+  returning: boolean;
+  ready: boolean;
+  onFinish: () => void;
 }
 
-const { width } = Dimensions.get('window');
-
-export default function SplashScreen({ onStart }: SplashScreenProps) {
-  const [fadeAnim] = useState(new Animated.Value(0));
-  const [scaleAnim] = useState(new Animated.Value(0.85));
-  const [pulseAnim] = useState(new Animated.Value(1));
+export default function SplashScreen({ returning, ready, onFinish }: Props) {
+  const { height, width } = useWindowDimensions();
+  const size = Math.min(176, height * 0.27, width * 0.52);
+  const opacity = useRef(new Animated.Value(1)).current;
+  const lift = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, { toValue: 1, duration: 1100, useNativeDriver: true }),
-      Animated.spring(scaleAnim, { toValue: 1, tension: 48, friction: 7, useNativeDriver: true }),
-    ]).start();
+    let active = true;
+    let reduce = true;
+    const motion = Animated.timing(lift, { toValue: -6, duration: 800, useNativeDriver: true });
+    AccessibilityInfo.isReduceMotionEnabled().then(value => {
+      if (!active) return;
+      reduce = value;
+      if (!reduce && !returning) motion.start();
+    }).catch(() => {});
+    const timer = ready ? setTimeout(() => {
+      if (reduce) return onFinish();
+      Animated.timing(opacity, { toValue: 0, duration: 180, useNativeDriver: true })
+        .start(({ finished }) => { if (active && finished) onFinish(); });
+    }, returning ? 480 : 1050) : undefined;
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      motion.stop();
+      opacity.stopAnimation();
+    };
+  }, [ready, returning, lift, opacity, onFinish]);
 
-    const pulse = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, { toValue: 1.08, duration: 1800, useNativeDriver: true }),
-        Animated.timing(pulseAnim, { toValue: 1, duration: 1800, useNativeDriver: true }),
-      ])
-    );
-    pulse.start();
-    return () => pulse.stop();
-  }, []);
-
-  const handleStart = () => {
-    Animated.timing(fadeAnim, { toValue: 0, duration: 350, useNativeDriver: true }).start(onStart);
-  };
-
-  return (
-    <SafeAreaView style={styles.container}>
-      <LinearGradient colors={['#0B1426', '#162740', '#1F3352']} style={styles.gradient}>
-        <View style={styles.stars}>
-          {[...Array(12)].map((_, i) => (
-            <View
-              key={i}
-              style={[
-                styles.star,
-                {
-                  top: `${(i * 47) % 80}%` as `${number}%`,
-                  left: `${(i * 73) % 90}%` as `${number}%`,
-                  opacity: 0.25 + (i % 5) * 0.1,
-                },
-              ]}
-            />
-          ))}
-        </View>
-
-        <Animated.View
-          style={[
-            styles.content,
-            { opacity: fadeAnim, transform: [{ scale: scaleAnim }] },
-          ]}
-        >
-          <Animated.View style={[styles.iconContainer, { transform: [{ scale: pulseAnim }] }]}>
-            <View style={styles.iconBackground}>
-              <Ionicons name="moon" size={56} color="#E8D5A3" />
-            </View>
-          </Animated.View>
-
-          <Text style={styles.appName}>{APP_CONFIG.name}</Text>
-          <Text style={styles.appSubtitle}>{APP_CONFIG.tagline}</Text>
-          <Text style={styles.description}>
-            잠에서 깨어난 순간을 기록하고{'\n'}상징과 AI로 의미를 찾아보세요
-          </Text>
-
-          <TouchableOpacity style={styles.startButton} onPress={handleStart} activeOpacity={0.85}>
-            <Text style={styles.startButtonText}>시작하기</Text>
-            <Ionicons name="arrow-forward" size={18} color="#0B1426" />
-          </TouchableOpacity>
-        </Animated.View>
-      </LinearGradient>
-    </SafeAreaView>
+  const screen = (
+    <Animated.View style={[styles.screen, { opacity }]} accessible accessibilityLabel={APP_CONFIG.name} accessibilityViewIsModal>
+      <StatusBar style="light" />
+      <Image source={require('../../assets/dream-world/launch-lake.jpg')} style={styles.lake}
+        accessible={false} fadeDuration={0} />
+      <LinearGradient colors={['#0B142600', '#08133377', '#0B142600']}
+        locations={[0.38, 0.68, 0.88]} style={StyleSheet.absoluteFill} />
+      <Animated.Image source={require('../../assets/dream-world/mongi.png')} resizeMode="contain"
+        accessible={false} fadeDuration={0} style={{ width: size, height: size, transform: [{ translateY: lift }] }} />
+      <Text maxFontSizeMultiplier={1.3} style={[styles.name, { top: height / 2 + size / 2 + 8 }]}>{APP_CONFIG.name}</Text>
+    </Animated.View>
   );
+  if (returning && Platform.OS === 'android') {
+    return <Modal transparent statusBarTranslucent onRequestClose={onFinish}>{screen}</Modal>;
+  }
+  return Platform.OS === 'ios' && returning
+    ? <FullWindowOverlay unstable_accessibilityContainerViewIsModal>{screen}</FullWindowOverlay>
+    : screen;
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0B1426' },
-  gradient: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  stars: { ...StyleSheet.absoluteFillObject },
-  star: {
-    position: 'absolute',
-    width: 3,
-    height: 3,
-    borderRadius: 1.5,
-    backgroundColor: '#E8D5A3',
-  },
-  content: {
-    alignItems: 'center',
-    paddingHorizontal: 36,
-    width: Math.min(width, 420),
-  },
-  iconContainer: { marginBottom: 28 },
-  iconBackground: {
-    width: 110,
-    height: 110,
-    borderRadius: 55,
-    backgroundColor: 'rgba(232, 213, 163, 0.12)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(232, 213, 163, 0.4)',
-  },
-  appName: {
-    fontSize: 36,
-    fontWeight: '800',
-    color: '#F7F3EA',
-    letterSpacing: 1,
-    marginBottom: 8,
-  },
-  appSubtitle: {
-    fontSize: 14,
-    color: '#E8D5A3',
-    fontWeight: '600',
-    marginBottom: 20,
-  },
-  description: {
-    fontSize: 15,
-    color: 'rgba(247, 243, 234, 0.72)',
-    textAlign: 'center',
-    lineHeight: 24,
-    marginBottom: 40,
-  },
-  startButton: {
-    backgroundColor: '#E8D5A3',
-    borderRadius: 16,
-    paddingHorizontal: 36,
-    paddingVertical: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  startButtonText: {
-    color: '#0B1426',
-    fontSize: 17,
-    fontWeight: '800',
-    marginRight: 6,
-  },
+  screen: { ...StyleSheet.absoluteFillObject, backgroundColor: '#0B1426', alignItems: 'center', justifyContent: 'center', zIndex: 10 },
+  lake: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
+  name: { position: 'absolute', color: '#FFF4D8', fontSize: 30, letterSpacing: 3, fontWeight: '700',
+    textShadowColor: '#091535', textShadowRadius: 9, textShadowOffset: { width: 0, height: 2 } },
 });

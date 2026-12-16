@@ -33,8 +33,12 @@ assert.match(swift, /openURLContexts URLContexts: Set<UIOpenURLContext>/);
 assert.match(swift, /appDelegate\.application\(UIApplication\.shared, open: context\.url/);
 assert.match(swift, /UIApplication\.shared, continue: activity/);
 const launchStoryboard = read('ios/DreamInterpreterApp/SplashScreen.storyboard');
-assert.doesNotMatch(launchStoryboard, /<imageView\b|<image\b/,
-  'launch screen must not flash the legacy square image');
+assert.match(launchStoryboard, /<imageView[^>]+contentMode="scaleAspectFit" image="SplashScreenLogo"/);
+for (const suffix of ['', '@2x', '@3x']) {
+  const png = fs.readFileSync(path.join(root, 'ios/DreamInterpreterApp/Images.xcassets/SplashScreenLogo.imageset/image' + suffix + '.png'));
+  assert.equal(png[25], 6, 'Mongi must have a transparent background');
+  assert.ok(png.readUInt32BE(16) < png.readUInt32BE(20), 'legacy square launch image must not return');
+}
 assert.equal(appConfig.expo.splash.image, undefined);
 assert.equal(appConfig.expo.splash.backgroundColor, '#0B1426');
 const launchColor = JSON.parse(read('ios/DreamInterpreterApp/Images.xcassets/SplashScreenBackground.colorset/Contents.json'));
@@ -44,4 +48,4 @@ for (const [name, value] of Object.entries({ red: 11, green: 20, blue: 38 })) {
     `native launch ${name} must match Expo background`);
 }
 assert.match(swift, /rootViewController\?\.view.backgroundColor = launchBackground/);
-console.log('PASS: iOS scene lifecycle, cold/warm linking, matching image-free launch background');
+console.log('PASS: iOS scene lifecycle, cold/warm linking, Mongi launch artwork and background');

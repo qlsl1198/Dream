@@ -1,15 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AppState, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext';
 import { OnboardingService } from './src/services/OnboardingService';
 
+import { createResumeDetector } from './src/utils/launch';
 import SplashScreen from './src/screens/SplashScreen';
 import OnboardingScreen from './src/screens/OnboardingScreen';
 import HomeScreen from './src/screens/HomeScreen';
@@ -88,25 +89,34 @@ function MainApp() {
 }
 
 function AppContent() {
-  const [phase, setPhase] = useState<'loading' | 'splash' | 'onboarding' | 'main'>('loading');
+  const [phase, setPhase] = useState<'loading' | 'onboarding' | 'main'>('loading');
+  const [launch, setLaunch] = useState<number | null>(0);
+  const dismiss = useCallback(() => setLaunch(null), []);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const done = await OnboardingService.hasCompletedOnboarding();
-        setPhase(done ? 'main' : 'onboarding');
-      } catch { setPhase('onboarding'); }
-    })();
+    let mounted = true;
+    let sequence = 0;
+    const resumed = createResumeDetector();
+    const subscription = AppState.addEventListener('change', state => {
+      if (resumed(state)) setLaunch(++sequence);
+    });
+    OnboardingService.hasCompletedOnboarding().catch(() => false).then(done => {
+      if (mounted) setPhase(done ? 'main' : 'onboarding');
+    });
+    return () => { mounted = false; subscription.remove(); };
   }, []);
 
-  if (phase === 'loading') return null;
-  if (phase === 'onboarding') {
-    return <OnboardingScreen onDone={() => setPhase('main')} />;
-  }
-  if (phase === 'splash') {
-    return <SplashScreen onStart={() => setPhase('main')} />;
-  }
-  return <MainApp />;
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ flex: 1 }} accessibilityElementsHidden={launch !== null}
+        importantForAccessibility={launch === null ? 'auto' : 'no-hide-descendants'}>
+        {phase === 'main' && <MainApp />}
+        {phase === 'onboarding' && <OnboardingScreen onDone={() => setPhase('main')} />}
+      </View>
+      {launch !== null && <SplashScreen key={launch} returning={launch > 0}
+        ready={phase !== 'loading'} onFinish={dismiss} />}
+    </View>
+  );
 }
 
 export default function App() {
